@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/session";
+import { getDataToken } from "@/lib/app-token";
 
 // Le CDN de 42 refuse maintenant les photos de profil (/users/*) sans token
 // API en Bearer : on les sert depuis notre serveur avec le token de la session.
@@ -17,8 +18,9 @@ export async function GET(req: Request) {
   const session = await getSession();
   if (!session.accessToken) return new Response("Unauthorized", { status: 401 });
 
+  const token = await getDataToken(session.accessToken);
   const res = await fetch(target, {
-    headers: { Authorization: `Bearer ${session.accessToken}` },
+    headers: { Authorization: `Bearer ${token}` },
   });
   const type = res.headers.get("content-type") ?? "";
   if (!res.ok || !type.startsWith("image/")) {

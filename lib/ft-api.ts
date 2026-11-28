@@ -1,4 +1,5 @@
 import { loadDiskCache, saveDiskCache } from "@/lib/ft-disk-cache";
+import { invalidateAppToken } from "@/lib/app-token";
 
 export class TokenExpiredError extends Error {
   constructor() {
@@ -99,7 +100,10 @@ export async function ftFetch<T = unknown>(
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!res.ok) {
-        if (res.status === 401) throw new TokenExpiredError();
+        if (res.status === 401) {
+          invalidateAppToken(accessToken);
+          throw new TokenExpiredError();
+        }
         const body = await res.text();
         const stale = cache.get(key);
         if (stale) {
@@ -185,7 +189,10 @@ export async function fetchExperiencePage(
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!res.ok) {
-    if (res.status === 401) throw new TokenExpiredError();
+    if (res.status === 401) {
+      invalidateAppToken(accessToken);
+      throw new TokenExpiredError();
+    }
     const body = await res.text();
     throw new Error(`42 API ${res.status} ${path} — ${body.slice(0, 200)}`);
   }

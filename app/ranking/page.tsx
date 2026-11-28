@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import { getDataToken } from "@/lib/app-token";
 import { recordActivity } from "@/lib/stats";
 import RankingData from "./RankingData";
 import RankingSkeleton from "./RankingSkeleton";
@@ -34,8 +35,9 @@ export default async function RankingPage({
   const session = await getSession();
   if (!session.accessToken) redirect("/");
 
-  const { accessToken, login, userId, campusId, campusName, poolYear, cursusId } =
-    session;
+  const { login, userId, campusId, campusName, poolYear, cursusId } = session;
+  // Token de l'app : le token utilisateur ne voit plus que son propre campus.
+  const accessToken = await getDataToken(session.accessToken);
   if (userId) void recordActivity(userId, campusName);
 
   if (!campusId || !poolYear || !cursusId) {

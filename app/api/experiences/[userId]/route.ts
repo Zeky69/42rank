@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/session";
+import { getDataToken } from "@/lib/app-token";
 import { ftFetch, TTL, xpToLevel, TokenExpiredError } from "@/lib/ft-api";
 import type { LevelPoint } from "@/lib/ft-api";
 import { loadCursusXP, saveCursusXP } from "@/lib/cursus-xp-disk-cache";
@@ -112,7 +113,7 @@ export async function GET(
   const userId = parseInt((await params).userId, 10);
   if (isNaN(userId)) return new Response("Bad Request", { status: 400 });
 
-  const token = session.accessToken;
+  const token = await getDataToken(session.accessToken);
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({

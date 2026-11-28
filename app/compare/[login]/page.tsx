@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import { getDataToken } from "@/lib/app-token";
 import CompareData from "./CompareData";
 import CompareSkeleton from "./CompareSkeleton";
 import ProgressionChartServer from "./ProgressionChartServer";
@@ -20,7 +21,9 @@ export default async function ComparePage({
   const session = await getSession();
   if (!session.accessToken) redirect("/");
 
-  const { accessToken, login: myLogin, userId, cursusId } = session;
+  const { login: myLogin, userId, cursusId } = session;
+  // Token de l'app : le token utilisateur ne voit plus que son propre campus.
+  const accessToken = await getDataToken(session.accessToken);
   const theirLogin = decodeURIComponent((await params).login);
 
   const backParams = new URLSearchParams();
