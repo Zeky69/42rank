@@ -11,16 +11,17 @@ export const dynamic = "force-dynamic";
 
 export default async function ComparePage({
   params,
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  params: { login: string };
-  searchParams: { campus?: string; pool?: string; page?: string };
+  params: Promise<{ login: string }>;
+  searchParams: Promise<{ campus?: string; pool?: string; page?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const session = await getSession();
   if (!session.accessToken) redirect("/");
 
   const { accessToken, login: myLogin, userId, cursusId } = session;
-  const theirLogin = decodeURIComponent(params.login);
+  const theirLogin = decodeURIComponent((await params).login);
 
   const backParams = new URLSearchParams();
   if (searchParams.campus) backParams.set("campus", searchParams.campus);

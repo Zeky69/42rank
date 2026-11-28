@@ -20,16 +20,17 @@ function buildPoolYears(): string[] {
 }
 
 export default async function RankingPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: {
+  searchParams: Promise<{
     campus?: string;
     pool?: string;
     month?: string;
     cursus?: string;
     page?: string;
-  };
+  }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const session = await getSession();
   if (!session.accessToken) redirect("/");
 

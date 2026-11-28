@@ -102,14 +102,14 @@ function toProgressionPoints(
 
 export async function GET(
   _req: Request,
-  { params }: { params: { userId: string } },
+  { params }: { params: Promise<{ userId: string }> },
 ) {
   const session = await getSession();
   if (!session.accessToken) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  const userId = parseInt(params.userId, 10);
+  const userId = parseInt((await params).userId, 10);
   if (isNaN(userId)) return new Response("Bad Request", { status: 400 });
 
   const token = session.accessToken;
