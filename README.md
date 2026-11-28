@@ -431,13 +431,16 @@ d'expiration (`secret_valid_until`), jamais sa valeur : le prochain secret
 n'est visible que sur `profile.intra.42.fr/oauth/applications/<id>`.
 [lib/secret-rotation.mjs](lib/secret-rotation.mjs) automatise la récupération :
 
-1. Au démarrage puis **toutes les heures**, il vérifie l'expiration du `SECRET`
-   via `/oauth/token` (`client_credentials`).
-2. À **moins de 24 h** de l'expiration (ou si le `SECRET` est déjà refusé), il
+1. **Au démarrage**, puis **chaque jour à minuit** (heure locale du serveur), il
+   vérifie l'expiration du `SECRET` via `/oauth/token` (`client_credentials`).
+   En cas d'échec, il réessaie **toutes les heures** jusqu'à ce que ça passe.
+2. À **moins de 48 h** de l'expiration (ou si le `SECRET` est déjà refusé), il
    ouvre la page de l'app sur l'intra en **réutilisant le cookie de session**
    sauvegardé dans `data/42-intra-session.json`. Si le cookie ne marche plus,
    il **se reconnecte** avec `FT_INTRA_LOGIN` / `FT_INTRA_PASSWORD` (nouvel
-   essai après 1, 5 et 15 min en cas d'erreur réseau, puis au passage suivant).
+   essai après 1, 5 et 15 min en cas d'erreur réseau).
+   Les 48 h font tomber la rotation à minuit **la veille** de l'expiration (42
+   fait expirer vers 9 h UTC) ; avec 24 h elle tomberait le jour même.
 3. Il lit le « Next secret » (et clique « Generate now » s'il n'existe pas
    encore), le valide auprès de l'API, puis l'écrit dans le `.env` **et** dans
    `process.env` : pas besoin de `pm2 restart`.
@@ -459,7 +462,7 @@ Cela écrit `FT_INTRA_LOGIN` / `FT_INTRA_PASSWORD`. Variables optionnelles :
 
 ```env
 FT_APP_ID=73780                  # id de l'app dans l'URL intra
-SECRET_ROTATION_LEAD_HOURS=24    # délai avant expiration pour lancer la rotation
+SECRET_ROTATION_LEAD_HOURS=48    # délai avant expiration pour lancer la rotation
 SECRET_ROTATION=off              # désactive le planificateur
 ```
 
