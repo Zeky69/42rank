@@ -21,12 +21,28 @@ const RATE_LIMIT_MS = 550;
 export const Priority = { high: 1, low: 0 } as const;
 
 type QueueEntry = { priority: number; resolve: () => void };
-type TokenState = { queue: QueueEntry[]; busy: boolean };
+type TokenState = {
+  queue: QueueEntry[];
+  busy: boolean;
+  // Apres un 429, plus aucune requete ne part avec ce token avant cette date.
+  pausedUntil: number;
+  pauseTimer: ReturnType<typeof setTimeout> | null;
+};
 const tokenState = new Map<string, TokenState>();
 
 function processQueue(token: string): void {
   const state = tokenState.get(token);
   if (!state || state.busy || state.queue.length === 0) return;
+  const wait = state.pausedUntil - Date.now();
+  if (wait > 0) {
+    if (!state.pauseTimer) {
+      state.pauseTimer = setTimeout(() => {
+        state.pauseTimer = null;
+        processQueue(token);
+      }, wait);
+    }
+    return;
+  }
   state.busy = true;
   // Stable-ish: highest priority first; ties keep insertion order.
   state.queue.sort((a, b) => b.priority - a.priority);
@@ -42,12 +58,56 @@ function acquireSlot(token: string, priority: number = Priority.high): Promise<v
   return new Promise((resolve) => {
     let state = tokenState.get(token);
     if (!state) {
-      state = { queue: [], busy: false };
+      state = { queue: [], busy: false, pausedUntil: 0, pauseTimer: null };
       tokenState.set(token, state);
     }
     state.queue.push({ priority, resolve });
     processQueue(token);
   });
+}
+
+// ── 429 (trop de requetes) ───────────────────────────────────────────────────
+// Le quota 42 est par application (2 req/s, 1200 req/h pour 42rank). Si on le
+// depasse quand meme, on met toute la file en pause le temps indique par 42
+// puis on rejoue la requete, au lieu de faire tomber la page en erreur.
+const MAX_429_RETRIES = 3;
+const MAX_429_WAIT_MS = 10 * 1000;
+
+function pauseQueue(token: string, ms: number): void {
+  const state = tokenState.get(token);
+  if (state) state.pausedUntil = Math.max(state.pausedUntil, Date.now() + ms);
+}
+
+// Delai avant de rejouer, ou null si attendre ne servira a rien a court terme
+// (quota horaire epuise, ou 42 demande d'attendre trop longtemps).
+function retryDelayFor429(res: Response, attempt: number): number | null {
+  if (res.headers.get("x-hourly-ratelimit-remaining") === "0") return null;
+  const retryAfter = Number(res.headers.get("retry-after"));
+  const ms =
+    Number.isFinite(retryAfter) && retryAfter > 0
+      ? retryAfter * 1000
+      : 1000 * (attempt + 1);
+  return ms > MAX_429_WAIT_MS ? null : ms;
+}
+
+async function apiGet(
+  path: string,
+  accessToken: string,
+  priority: number = Priority.high,
+): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    // Les nouveaux essais passent devant les requetes de meme priorite.
+    await acquireSlot(accessToken, attempt === 0 ? priority : priority + 0.5);
+    const res = await fetch(`https://api.intra.42.fr${path}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (res.status !== 429 || attempt >= MAX_429_RETRIES) return res;
+    const delay = retryDelayFor429(res, attempt);
+    if (delay === null) return res;
+    await res.arrayBuffer().catch(() => {});
+    pauseQueue(accessToken, delay);
+    console.warn(`[ft-api] 429 sur ${path}, nouvel essai dans ${delay} ms`);
+  }
 }
 
 const DEFAULT_TTL = 5 * 60 * 1000;
@@ -94,11 +154,8 @@ export async function ftFetch<T = unknown>(
   if (flying) return flying as Promise<T>;
 
   const promise = (async () => {
-    await acquireSlot(accessToken, options.priority ?? Priority.high);
     try {
-      const res = await fetch(`https://api.intra.42.fr${path}`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      const res = await apiGet(path, accessToken, options.priority ?? Priority.high);
       if (!res.ok) {
         if (res.status === 401) {
           invalidateAppToken(accessToken);
@@ -184,10 +241,7 @@ export async function fetchExperiencePage(
   accessToken: string,
 ): Promise<{ events: XpEvent[]; total: number }> {
   const path = `/v2/users/${userId}/experiences?filter[cursus_id]=${cursusId}&sort=created_at&page[size]=100&page[number]=${page}`;
-  await acquireSlot(accessToken);
-  const res = await fetch(`https://api.intra.42.fr${path}`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
+  const res = await apiGet(path, accessToken);
   if (!res.ok) {
     if (res.status === 401) {
       invalidateAppToken(accessToken);
