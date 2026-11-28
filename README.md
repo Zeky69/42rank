@@ -424,6 +424,54 @@ dans l'application OAuth 42.
 > ⚠️ Le cache API est en mémoire : il est **perdu au redémarrage PM2**. Le cache
 > XP disque (`data/`) survit, lui, aux redéploiements.
 
+### Rotation automatique du `SECRET` 42
+
+Le client secret 42 expire environ tous les mois. L'API ne donne que sa date
+d'expiration (`secret_valid_until`), jamais sa valeur : le prochain secret
+n'est visible que sur `profile.intra.42.fr/oauth/applications/<id>`.
+[lib/secret-rotation.mjs](lib/secret-rotation.mjs) automatise la récupération :
+
+1. Au démarrage puis **toutes les heures**, il vérifie l'expiration du `SECRET`
+   via `/oauth/token` (`client_credentials`).
+2. À **moins de 24 h** de l'expiration (ou si le `SECRET` est déjà refusé), il
+   ouvre la page de l'app sur l'intra en **réutilisant le cookie de session**
+   sauvegardé dans `data/42-intra-session.json`. Si le cookie ne marche plus,
+   il **se reconnecte** avec `FT_INTRA_LOGIN` / `FT_INTRA_PASSWORD` (nouvel
+   essai après 1, 5 et 15 min en cas d'erreur réseau, puis au passage suivant).
+3. Il lit le « Next secret » (et clique « Generate now » s'il n'existe pas
+   encore), le valide auprès de l'API, puis l'écrit dans le `.env` **et** dans
+   `process.env` : pas besoin de `pm2 restart`.
+4. Si le next secret n'est pas encore accepté par 42, il est rangé en
+   `SECRET_NEXT`. Le callback OAuth essaie `SECRET` puis `SECRET_NEXT`, et le
+   passage suivant le promeut en `SECRET`.
+
+Ça ne tourne **qu'en production** (`next start`, via
+[instrumentation.ts](instrumentation.ts)), jamais en `next dev`.
+
+Enregistrer le login et le mot de passe intra dans le `.env` de prod (saisie
+masquée, `chmod 600`, puis test de connexion optionnel) :
+
+```bash
+npm run set-intra-credentials
+```
+
+Cela écrit `FT_INTRA_LOGIN` / `FT_INTRA_PASSWORD`. Variables optionnelles :
+
+```env
+FT_APP_ID=73780                  # id de l'app dans l'URL intra
+SECRET_ROTATION_LEAD_HOURS=24    # délai avant expiration pour lancer la rotation
+SECRET_ROTATION=off              # désactive le planificateur
+```
+
+Tester sur le serveur (connexion + lecture de la page, sans rien écrire) :
+
+```bash
+npm run rotate-secret -- --dry-run
+```
+
+Les logs sont préfixés `[secret-rotation]` dans `pm2 logs 42rank`. La 2FA
+n'est pas gérée : si elle est activée sur le compte, la connexion échouera.
+
 ---
 
 ## Pistes d'évolution

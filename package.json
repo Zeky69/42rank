@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev -p 4266",
     "build": "next build",
-    "start": "next start -p 4266"
+    "start": "next start -p 4266",
+    "rotate-secret": "node scripts/rotate-42-secret.mjs",
+    "set-intra-credentials": "node scripts/set-intra-credentials.mjs"
   },
   "dependencies": {
     "iron-session": "^9.1.1",
