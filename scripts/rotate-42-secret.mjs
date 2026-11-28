@@ -6,6 +6,8 @@
 import { runSecretRotation } from "../lib/secret-rotation.mjs";
 
 const args = new Set(process.argv.slice(2));
+// --dump : sauve la page intra brute dans data/42-intra-app-page.html (debug).
+if (args.has("--dump")) process.env.SECRET_ROTATION_DUMP = "1";
 
 try {
   const result = await runSecretRotation({
