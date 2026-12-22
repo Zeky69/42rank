@@ -1,4 +1,5 @@
 import { ftFetch, Priority, TTL } from "@/lib/ft-api";
+import { isHidden } from "@/lib/hidden-users";
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 25; // garde-fou : 2500 étudiants max scannés pour les stats
@@ -41,6 +42,7 @@ async function fetchPromo(
     });
     for (const r of batch) {
       if (
+        !isHidden(r.user.login) &&
         r.user.pool_year === poolYear &&
         (poolMonth === "all" || r.user.pool_month === poolMonth)
       ) {

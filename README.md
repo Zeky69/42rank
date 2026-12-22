@@ -86,6 +86,7 @@ SESSION_PASSWORD=<32+ caractères, générer avec: openssl rand -hex 32>
 | `SECRET` | Clé secrète de l'application OAuth 42 |
 | `REDIRECT_URI` | URL de callback ; son **origin** sert aussi de base aux redirections (`lib/base-url.ts`) |
 | `SESSION_PASSWORD` | Clé de chiffrement du cookie de session (iron-session) |
+| `HIDDEN_LOGINS` | Optionnel : logins à ne montrer nulle part (classement, stats, duel), séparés par des virgules (`lib/hidden-users.ts`) |
 
 L'URI de callback doit être déclarée dans
 <https://profile.intra.42.fr/oauth/applications>. Pour avoir dev **et** prod,
@@ -302,6 +303,7 @@ app/
 lib/
   session.ts                       Wrapper iron-session (typage SessionData, options cookie)
   level.ts                         Découpe d'un niveau en entier + centièmes
+  hidden-users.ts                  Étudiants masqués partout (liste dans HIDDEN_LOGINS)
   base-url.ts                      Origin public dérivé de REDIRECT_URI
   ft-api.ts                        Client API 42 : fetch + cache mémoire + dedup + rate limit + TTLs + helpers XP
   cursus-xp-disk-cache.ts          Cache disque de la table {projectId → XP} d'un cursus

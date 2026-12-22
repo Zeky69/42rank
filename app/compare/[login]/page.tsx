@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getDataToken } from "@/lib/app-token";
+import { isHidden } from "@/lib/hidden-users";
 import Topbar from "../../Topbar";
 import CompareData from "./CompareData";
 import CompareSkeleton from "./CompareSkeleton";
@@ -50,6 +51,21 @@ export default async function ComparePage({
         <p className="muted">
           C’est toi ! <Link href={backHref}>Choisis quelqu’un d’autre</Link>{" "}
           dans le classement.
+        </p>
+      </main>
+    );
+  }
+
+  // L'API accepte aussi un id numérique à la place du login : on le refuse,
+  // sinon il contournerait la liste des étudiants masqués.
+  if (isHidden(theirLogin) || /^\d+$/.test(theirLogin)) {
+    return (
+      <main className="shell">
+        <Topbar login={myLogin} backHref={backHref} />
+        <h1 className="sentence">Ce profil est introuvable</h1>
+        <p className="muted">
+          <Link href={backHref}>Choisis quelqu’un d’autre</Link> dans le
+          classement.
         </p>
       </main>
     );

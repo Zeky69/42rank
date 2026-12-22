@@ -5,6 +5,7 @@ import ClickableAvatar from "./ClickableAvatar";
 import MeDock from "./MeDock";
 import ProfileLink from "../ProfileLink";
 import { splitLevel } from "@/lib/level";
+import { isHidden } from "@/lib/hidden-users";
 
 const PAGE_SIZE = 100;
 
@@ -62,6 +63,7 @@ async function fetchRankingPage(
   return {
     rows: batch.filter(
       (cu) =>
+        !isHidden(cu.user.login) &&
         cu.user.pool_year === poolYear &&
         (poolMonth === "all" || cu.user.pool_month === poolMonth),
     ),

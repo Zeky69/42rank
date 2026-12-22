@@ -1,8 +1,9 @@
 import { ftFetch, Priority, TTL } from "@/lib/ft-api";
+import { isHidden } from "@/lib/hidden-users";
 
 type Row = {
   level: number;
-  user: { id: number; pool_year?: string | null; pool_month?: string | null };
+  user: { id: number; login: string; pool_year?: string | null; pool_month?: string | null };
 };
 
 type Props = {
@@ -80,7 +81,7 @@ export default async function GlobalRank({
             rank = before + 1;
             break;
           }
-          before++;
+          if (!isHidden(cu.user.login)) before++;
         }
         if (batch.length < PAGE_SIZE) reachedEnd = true;
         if (rank !== null || reachedEnd) break;
