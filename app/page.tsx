@@ -1,3 +1,4 @@
+import ThemeToggle from "./ThemeToggle";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getStats } from "@/lib/stats";
@@ -33,7 +34,10 @@ export default async function HomePage() {
   return (
     <main className="shell landing">
       <section className="tile lp-main">
-        <span className="wordmark">42 Rank</span>
+        <div className="lp-top">
+          <span className="wordmark">42 Rank</span>
+          <ThemeToggle />
+        </div>
         <div>
           <h1 className="lp-title">Qui est devant toi ?</h1>
           <p>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ThemeToggle from "./ThemeToggle";
 
 export default function Topbar({
   login,
@@ -16,14 +17,17 @@ export default function Topbar({
       ) : (
         <span className="wordmark">42 Rank</span>
       )}
-      {login && (
-        <span className="topbar-me">
-          {login}
-          <a href="/api/auth/logout" className="quiet">
-            Quitter
-          </a>
-        </span>
-      )}
+      <span className="topbar-me">
+        {login && (
+          <>
+            {login}
+            <a href="/api/auth/logout" className="quiet">
+              Quitter
+            </a>
+          </>
+        )}
+        <ThemeToggle />
+      </span>
     </div>
   );
 }

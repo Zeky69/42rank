@@ -189,13 +189,13 @@ export default function ProgressionChart({
             <XAxis
               dataKey="date"
               tickFormatter={fmtDate}
-              tick={{ fill: "#5f6470", fontSize: 12 }}
+              tick={{ fill: "var(--soft)", fontSize: 12 }}
               axisLine={false}
               tickLine={false}
               minTickGap={60}
             />
             <YAxis
-              tick={{ fill: "#5f6470", fontSize: 12 }}
+              tick={{ fill: "var(--soft)", fontSize: 12 }}
               axisLine={false}
               tickLine={false}
               domain={["auto", "auto"]}
@@ -203,13 +203,13 @@ export default function ProgressionChart({
             />
             <Tooltip
               contentStyle={{
-                background: "#ffffff",
+                background: "var(--pop)",
                 border: 0,
                 boxShadow: "0 8px 30px rgb(21 23 28 / 0.16)",
                 borderRadius: 14,
                 fontSize: 14,
               }}
-              cursor={{ stroke: "#5f6470", strokeDasharray: "2 6" }}
+              cursor={{ stroke: "var(--soft)", strokeDasharray: "2 6" }}
               labelFormatter={(label: unknown) =>
                 typeof label === "string" ? fmtDate(label) : String(label)
               }
@@ -221,7 +221,7 @@ export default function ProgressionChart({
             <Line
               type="monotone"
               dataKey="me"
-              stroke="#3557ff"
+              stroke="var(--me-line)"
               dot={false}
               strokeWidth={2.5}
               strokeLinecap="round"
@@ -232,7 +232,7 @@ export default function ProgressionChart({
             <Line
               type="monotone"
               dataKey="them"
-              stroke="#e0532f"
+              stroke="var(--them)"
               dot={false}
               strokeWidth={2.5}
               strokeLinecap="round"

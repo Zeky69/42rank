@@ -273,6 +273,7 @@ app/
   globals.css                      Toute la feuille de style (vanilla CSS)
   page.tsx                         Landing page (hero, remontée, duel, stats)
   Topbar.tsx                       Barre du haut
+  ThemeToggle.tsx                  Bascule clair/sombre (suit l'appareil, choix gardé en localStorage)
   ProfileLink.tsx                  Lien réutilisable vers le profil intra 42
 
   api/auth/login/route.ts          Redirection vers l'OAuth 42 (scope public)
@@ -481,7 +482,6 @@ n'est pas gérée : si elle est activée sur le compte, la connexion échouera.
   (`client_credentials`).
 - **Bouton Refresh** : forcer un re-fetch en passant `{ force: true }` à
   `ftFetch`.
-- **Toggle thème clair/sombre** + persistance localStorage.
 
 ### Données
 - **Sélecteur de cursus** : aujourd'hui le graphique est figé sur `42cursus`
