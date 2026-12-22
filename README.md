@@ -153,7 +153,7 @@ Page protégée (redirige vers `/` sans session). Elle affiche le classement des
   promo (une barre par étudiant, la tienne en bleu).
 - **Cards** : une card par étudiant, le top 3 en couleur et un peu plus grand.
   Rang, photo, barre d'avancée vers le niveau suivant (`LevelBar`),
-  login, nom, poste, eval points, wallet, blackhole. Un clic sur la photo
+  login, nom, poste, eval points, wallet. Un clic sur la photo
   l'agrandit, sur le login ouvre le profil intra, ailleurs ouvre le duel. La
   tienne est bleue.
 - **Rappel de ta place** (`MeDock`) : pastille flottante qui ramène à ta card,
@@ -503,7 +503,7 @@ n'est pas gérée : si elle est activée sur le compte, la connexion échouera.
 - **Route admin `/debug/cache`** : exposer `cacheStats()` (hit rate, taille).
 
 ### Gamification
-- **Notifications** : mail/push si quelqu'un te dépasse, blackhole < 30 j, ou
+- **Notifications** : mail/push si quelqu'un te dépasse, ou
   un rival valide un nouveau projet.
 - **Achievements** : badges (lvl 5, top 10 campus, 50 projets, premier 125).
 - **Défis 1v1** : challenger un autre étudiant sur un projet.

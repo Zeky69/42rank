@@ -216,7 +216,6 @@ button.word { cursor: pointer; }
 .card-name { display: block; overflow: hidden; color: var(--soft); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
 .card-meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 .online { color: var(--online); font-weight: 550; }
-.absorbed { color: var(--them); }
 .live-dot { display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.4em; border-radius: 50%; background: #27a55c; vertical-align: 0.1em; }
 
 .card-photo { width: 60px; height: 60px; }
@@ -242,10 +241,10 @@ button.word { cursor: pointer; }
 .top-1 { background: var(--peach); }
 .top-2 { background: var(--sky); }
 .top-3 { background: var(--mint); }
-:is(.top-1, .top-2, .top-3) :is(.card-name, .card-meta, .online, .absorbed) { color: var(--on-tint); }
+:is(.top-1, .top-2, .top-3) :is(.card-name, .card-meta, .online) { color: var(--on-tint); }
 
 .card.is-me { background: var(--me); color: #fff; }
-.card.is-me :is(.card-rank, .card-name, .card-meta, .online, .absorbed) { color: #fff; }
+.card.is-me :is(.card-rank, .card-name, .card-meta, .online) { color: #fff; }
 .card.is-me .live-dot { background: #fff; }
 .card.is-me .xp-bar { background: rgb(255 255 255 / 0.3); }
 .card.is-me .xp-bar::before { background: #fff; }

@@ -13,7 +13,6 @@ type CursusUserRow = {
   id: number;
   level: number;
   grade: string | null;
-  blackholed_at: string | null;
   begin_at: string;
   user: {
     id: number;
@@ -98,12 +97,6 @@ async function countBefore(
   return total;
 }
 
-function daysUntil(iso: string | null): number | null {
-  if (!iso) return null;
-  const ms = new Date(iso).getTime() - Date.now();
-  return Math.ceil(ms / (1000 * 60 * 60 * 24));
-}
-
 function pickAvatar(cu: CursusUserRow) {
   return cu.user.image?.versions?.medium ?? cu.user.image?.link ?? null;
 }
@@ -142,7 +135,6 @@ function Card({
   isMe: boolean;
   compareHref: string;
 }) {
-  const days = daysUntil(cu.blackholed_at);
   return (
     <li
       id={isMe ? "toi" : undefined}
@@ -187,7 +179,6 @@ function Card({
         )}
         <span>{cu.user.correction_point} pts</span>
         <span>{cu.user.wallet} ₳</span>
-        {days !== null && days <= 0 && <span className="absorbed">absorbé</span>}
       </div>
       <LevelBar level={cu.level} />
     </li>
