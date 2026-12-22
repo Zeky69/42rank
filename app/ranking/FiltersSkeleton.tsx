@@ -1,19 +1,32 @@
 type Props = {
-  // Reserve la place du 4e filtre (periode de piscine) quand il est deja
-  // actif dans l'URL, pour eviter un saut de layout a l'arrivee des donnees.
-  showPoolMonth?: boolean;
+  isGlobal?: boolean;
+  campusName?: string;
+  poolYear?: string;
 };
 
-export default function FiltersSkeleton({ showPoolMonth }: Props) {
-  const count = showPoolMonth ? 4 : 3;
+// Même phrase que Filters, avec ce qu'on sait déjà : rien ne saute à l'arrivée
+// des listes.
+export default function FiltersSkeleton({
+  isGlobal,
+  campusName,
+  poolYear,
+}: Props) {
+  const place = isGlobal ? "tous les campus" : campusName;
   return (
-    <div className="filters">
-      {Array.from({ length: count }).map((_, i) => (
-        <div className="filter-label" key={i}>
-          <span className="filter-k">&nbsp;</span>
-          <div className="skel" style={{ height: 38, borderRadius: 8 }} />
-        </div>
-      ))}
-    </div>
+    <h1 className="sentence" aria-busy="true">
+      Le classement <span className="skel skel-word" style={{ width: "4.6em" }} />{" "}
+      {isGlobal ? "sur" : "à"}{" "}
+      {place ? (
+        <span className="word">{place}</span>
+      ) : (
+        <span className="skel skel-word" style={{ width: "4em" }} />
+      )}
+      , piscine{" "}
+      {poolYear ? (
+        <span className="word">{poolYear}</span>
+      ) : (
+        <span className="skel skel-word" style={{ width: "2.4em" }} />
+      )}
+    </h1>
   );
 }

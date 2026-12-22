@@ -50,66 +50,95 @@ export default function Filters({
     });
   }
 
+  const monthLabel =
+    POOL_MONTHS.find((m) => m.value === currentPoolMonth)?.label ??
+    "toutes périodes";
+
+  // Le titre est le filtre : chaque mot souligné ouvre son choix.
   return (
-    <div className={`filters ${pending ? "pending" : ""}`}>
-      <div className="filter-label">
-        <span className="filter-k">Campus</span>
-        <CampusPicker
-          campuses={campuses}
-          currentCampus={currentCampus}
-          myCampusId={myCampusId}
-          disabled={pending}
-          onSelect={(v) => update("campus", v)}
-        />
-      </div>
-      <label className="filter-label">
-        <span className="filter-k">Cursus</span>
-        <select
-          className="filter-select"
-          value={currentCursus}
-          onChange={(e) => update("cursus", e.target.value)}
-          disabled={pending}
-        >
-          {cursuses.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="filter-label">
-        <span className="filter-k">Annee de piscine</span>
-        <select
-          className="filter-select"
-          value={currentPoolYear}
-          onChange={(e) => update("pool", e.target.value)}
-          disabled={pending}
-        >
-          {poolYears.map((y) => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </select>
-      </label>
+    <h1 className={`sentence${pending ? " pending" : ""}`} aria-busy={pending}>
+      Le classement{" "}
+      <WordSelect
+        label="Cursus"
+        text={currentCursusName || `cursus ${currentCursus}`}
+        value={currentCursus}
+        disabled={pending}
+        onChange={(v) => update("cursus", v)}
+        options={cursuses.map((c) => ({ value: String(c.id), label: c.name }))}
+      />{" "}
+      {currentCampus === "all" ? "sur" : "à"}{" "}
+      {/* La virgule reste collée au nom du campus. */}
+      <span className="keep">
+      <CampusPicker
+        campuses={campuses}
+        currentCampus={currentCampus}
+        myCampusId={myCampusId}
+        disabled={pending}
+        onSelect={(v) => update("campus", v)}
+      />
+        ,
+      </span>{" "}
+      piscine{" "}
+      <WordSelect
+        label="Année de piscine"
+        text={currentPoolYear}
+        value={currentPoolYear}
+        disabled={pending}
+        onChange={(v) => update("pool", v)}
+        options={poolYears.map((y) => ({ value: y, label: y }))}
+      />
       {showPoolMonth && (
-        <label className="filter-label">
-          <span className="filter-k">Periode de piscine</span>
-          <select
-            className="filter-select"
+        <>
+          {", "}
+          <WordSelect
+            label="Période de piscine"
+            text={monthLabel.toLowerCase()}
             value={currentPoolMonth}
-            onChange={(e) => update("month", e.target.value)}
             disabled={pending}
-          >
-            <option value="all">Toutes les periodes</option>
-            {POOL_MONTHS.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={(v) => update("month", v)}
+            options={[
+              { value: "all", label: "Toutes les périodes" },
+              ...POOL_MONTHS,
+            ]}
+          />
+        </>
       )}
-    </div>
+    </h1>
+  );
+}
+
+// Un <select> natif transparent posé sur le mot : apparence de texte, mais
+// clavier, lecteur d'écran et roue mobile restent ceux du système.
+function WordSelect({
+  label,
+  text,
+  value,
+  options,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  text: string;
+  value: string;
+  options: { value: string; label: string }[];
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <span className="word word-select">
+      <span aria-hidden="true">{text}</span>
+      <select
+        aria-label={label}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </span>
   );
 }

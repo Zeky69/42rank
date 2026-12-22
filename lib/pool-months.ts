@@ -2,17 +2,17 @@
 // anglais, en minuscules (ex: "july", "august").
 export const POOL_MONTHS: { value: string; label: string }[] = [
   { value: "january", label: "Janvier" },
-  { value: "february", label: "Fevrier" },
+  { value: "february", label: "Février" },
   { value: "march", label: "Mars" },
   { value: "april", label: "Avril" },
   { value: "may", label: "Mai" },
   { value: "june", label: "Juin" },
   { value: "july", label: "Juillet" },
-  { value: "august", label: "Aout" },
+  { value: "august", label: "Août" },
   { value: "september", label: "Septembre" },
   { value: "october", label: "Octobre" },
   { value: "november", label: "Novembre" },
-  { value: "december", label: "Decembre" },
+  { value: "december", label: "Décembre" },
 ];
 
 export const POOL_MONTH_LABELS: Record<string, string> = Object.fromEntries(

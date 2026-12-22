@@ -1,18 +1,19 @@
-import type { Metadata } from "next";
-import { Syne } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Host_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const syne = Syne({
+const grotesk = Host_Grotesk({
   subsets: ["latin"],
-  weight: ["700", "800"],
-  variable: "--font-syne",
+  variable: "--font-grotesk",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "42 Rank",
-  description: "Classement des etudiants 42 par campus et annee de piscine",
+  description: "Classement des étudiants 42 par campus et année de piscine",
 };
+
+export const viewport: Viewport = { themeColor: "#e9ebef" };
 
 export default function RootLayout({
   children,
@@ -20,8 +21,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="fr">
-      <body className={syne.variable}>{children}</body>
+    <html lang="fr" className={grotesk.variable}>
+      <body>
+        {children}
+      </body>
     </html>
   );
 }

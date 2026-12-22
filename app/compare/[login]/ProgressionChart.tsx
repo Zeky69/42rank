@@ -7,7 +7,6 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  Legend,
   ResponsiveContainer,
 } from "recharts";
 import type { LevelPoint } from "@/lib/ft-api";
@@ -102,7 +101,12 @@ export default function ProgressionChart({
   const [theirPoints, setTheirPoints] = useState<LevelPoint[] | null>(initialTheirPoints);
   const [myProg, setMyProg] = useState<Progress>({ done: 0, total: 1 });
   const [theirProg, setTheirProg] = useState<Progress>({ done: 0, total: 1 });
+  const [animate, setAnimate] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAnimate(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
 
   useEffect(() => {
     if (initialMyPoints && initialTheirPoints) return;
@@ -142,7 +146,7 @@ export default function ProgressionChart({
 
   if (error) {
     return (
-      <section className="progression-section">
+      <section className="tile progression">
         <p className="muted">Graphique indisponible : {error}</p>
       </section>
     );
@@ -150,13 +154,13 @@ export default function ProgressionChart({
 
   if (!myPoints || !theirPoints) {
     return (
-      <section className="progression-section">
-        <h2 className="progression-title">Évolution du niveau</h2>
+      <section className="tile progression">
+        <h2>Vos deux parcours</h2>
         <div className="chart-loading">
           <div className="chart-progress-bar">
-            <div className="chart-progress-fill" style={{ width: `${pct}%` }} />
+            <div className="chart-progress-fill" style={{ transform: `scaleX(${pct / 100})` }} />
           </div>
-          <p className="chart-progress-label">{pct}% — chargement de la progression…</p>
+          <p className="chart-progress-label">Chargement des parcours, {pct} %</p>
         </div>
       </section>
     );
@@ -164,7 +168,7 @@ export default function ProgressionChart({
 
   if (myPoints.length === 0 && theirPoints.length === 0) {
     return (
-      <section className="progression-section">
+      <section className="tile progression">
         <p className="muted">Pas de données de progression disponibles.</p>
       </section>
     );
@@ -173,29 +177,39 @@ export default function ProgressionChart({
   const data = buildChartData(myPoints, theirPoints);
 
   return (
-    <section className="progression-section">
-      <h2 className="progression-title">Évolution du niveau</h2>
-      <div className="progression-chart-wrap">
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={data} margin={{ top: 8, right: 24, bottom: 8, left: 0 }}>
+    <section className="tile progression">
+      <h2>Vos deux parcours</h2>
+      <p className="progression-key">
+        <span className="me">{myLogin}</span>
+        <span className="them">{theirLogin}</span>
+      </p>
+      <div className="progression-plot">
+        <ResponsiveContainer width="100%" height={340}>
+          <LineChart data={data} margin={{ top: 8, right: 8, bottom: 8, left: -20 }}>
             <XAxis
               dataKey="date"
               tickFormatter={fmtDate}
-              tick={{ fill: "#9ca3af", fontSize: 11 }}
+              tick={{ fill: "#5f6470", fontSize: 12 }}
+              axisLine={false}
+              tickLine={false}
               minTickGap={60}
             />
             <YAxis
-              tick={{ fill: "#9ca3af", fontSize: 11 }}
+              tick={{ fill: "#5f6470", fontSize: 12 }}
+              axisLine={false}
+              tickLine={false}
               domain={["auto", "auto"]}
               tickFormatter={(v: number) => v.toFixed(1)}
             />
             <Tooltip
               contentStyle={{
-                background: "#111827",
-                border: "1px solid #1f2937",
-                borderRadius: 8,
-                fontSize: 13,
+                background: "#ffffff",
+                border: 0,
+                boxShadow: "0 8px 30px rgb(21 23 28 / 0.16)",
+                borderRadius: 14,
+                fontSize: 14,
               }}
+              cursor={{ stroke: "#5f6470", strokeDasharray: "2 6" }}
               labelFormatter={(label: unknown) =>
                 typeof label === "string" ? fmtDate(label) : String(label)
               }
@@ -204,23 +218,26 @@ export default function ProgressionChart({
                 name === "me" ? myLogin : theirLogin,
               ] as [string, string]}
             />
-            <Legend
-              formatter={(value: string) => (value === "me" ? myLogin : theirLogin)}
-            />
             <Line
               type="monotone"
               dataKey="me"
-              stroke="#4f8ef7"
+              stroke="#3557ff"
               dot={false}
-              strokeWidth={2}
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              isAnimationActive={animate}
+              animationDuration={1400}
               connectNulls
             />
             <Line
               type="monotone"
               dataKey="them"
-              stroke="#f78f4f"
+              stroke="#e0532f"
               dot={false}
-              strokeWidth={2}
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              isAnimationActive={animate}
+              animationDuration={1400}
               connectNulls
             />
           </LineChart>

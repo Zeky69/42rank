@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getDataToken } from "@/lib/app-token";
+import Topbar from "../../Topbar";
 import CompareData from "./CompareData";
 import CompareSkeleton from "./CompareSkeleton";
 import ProgressionChartServer from "./ProgressionChartServer";
@@ -15,7 +16,13 @@ export default async function ComparePage({
   searchParams: searchParamsPromise,
 }: {
   params: Promise<{ login: string }>;
-  searchParams: Promise<{ campus?: string; pool?: string; page?: string }>;
+  searchParams: Promise<{
+    campus?: string;
+    cursus?: string;
+    pool?: string;
+    month?: string;
+    page?: string;
+  }>;
 }) {
   const searchParams = await searchParamsPromise;
   const session = await getSession();
@@ -27,30 +34,30 @@ export default async function ComparePage({
   const theirLogin = decodeURIComponent((await params).login);
 
   const backParams = new URLSearchParams();
-  if (searchParams.campus) backParams.set("campus", searchParams.campus);
-  if (searchParams.pool) backParams.set("pool", searchParams.pool);
-  if (searchParams.page) backParams.set("page", searchParams.page);
+  for (const key of ["campus", "cursus", "pool", "month", "page"] as const) {
+    const value = searchParams[key];
+    if (value) backParams.set(key, value);
+  }
   const backHref = backParams.toString()
     ? `/ranking?${backParams.toString()}`
     : "/ranking";
 
   if (theirLogin === myLogin) {
     return (
-      <main>
-        <p>
-          Tu ne peux pas te comparer avec toi-meme.{" "}
-          <Link href={backHref}>Retour</Link>
+      <main className="shell">
+        <Topbar login={myLogin} backHref={backHref} />
+        <h1 className="sentence">Il faut être deux pour un duel</h1>
+        <p className="muted">
+          C’est toi ! <Link href={backHref}>Choisis quelqu’un d’autre</Link>{" "}
+          dans le classement.
         </p>
       </main>
     );
   }
 
   return (
-    <main className="wide compare-page">
-      <div className="topbar">
-        <Link href={backHref}>← Retour au classement</Link>
-        <a href="/api/auth/logout">Se deconnecter</a>
-      </div>
+    <main className="shell">
+      <Topbar login={myLogin} backHref={backHref} />
 
       <Suspense
         key={theirLogin}

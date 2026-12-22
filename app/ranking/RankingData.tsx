@@ -2,8 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ftFetch, TTL, TokenExpiredError } from "@/lib/ft-api";
 import ClickableAvatar from "./ClickableAvatar";
-import Confetti from "./Confetti";
+import MeDock from "./MeDock";
 import ProfileLink from "../ProfileLink";
+import { splitLevel } from "@/lib/level";
 
 const PAGE_SIZE = 100;
 
@@ -101,82 +102,107 @@ function daysUntil(iso: string | null): number | null {
   return Math.ceil(ms / (1000 * 60 * 60 * 24));
 }
 
-function blackholeInfo(
-  cu: CursusUserRow,
-): { label: string; cls: string } | null {
-  const days = daysUntil(cu.blackholed_at);
-  if (days === null) return null;
-  if (days <= 0) return { label: "absorbe", cls: "danger" };
-  return { label: "actif", cls: "good" };
-}
 function pickAvatar(cu: CursusUserRow) {
   return cu.user.image?.versions?.medium ?? cu.user.image?.link ?? null;
-}
-function pickAvatarLarge(cu: CursusUserRow) {
-  return (
-    cu.user.image?.versions?.large ??
-    cu.user.image?.link ??
-    cu.user.image?.versions?.medium ??
-    null
-  );
 }
 function fullName(cu: CursusUserRow) {
   return cu.user.usual_full_name ?? cu.user.displayname ?? cu.user.login;
 }
 
-function PodiumSpot({
+// Toute la card est cliquable : elle ouvre le duel, ou ton profil
+// 42 si c'est toi.
+function MainLink({
   cu,
-  place,
   isMe,
   compareHref,
 }: {
   cu: CursusUserRow;
-  place: 1 | 2 | 3;
   isMe: boolean;
   compareHref: string;
 }) {
-  const tier = place === 1 ? "gold" : place === 2 ? "silver" : "bronze";
-  const lvlInt = Math.floor(cu.level);
-  const lvlPct = Math.round((cu.level - lvlInt) * 100);
+  return isMe ? (
+    <ProfileLink login={cu.user.login} className="cover-link" />
+  ) : (
+    <Link
+      href={compareHref}
+      prefetch={false}
+      className="cover-link"
+      title={`Te comparer à ${cu.user.login}`}
+    >
+      {cu.user.login}
+    </Link>
+  );
+}
+
+// Niveau atteint et avancée vers le suivant, comme la barre de l'intra 42.
+function LevelBar({ level }: { level: number }) {
+  const [int, pct] = splitLevel(level);
   return (
-    <div className={`podium-spot place-${place} ${isMe ? "me" : ""}`}>
-      {place === 1 && (
-        <span className="podium-crown" aria-hidden="true">
-          👑
-        </span>
-      )}
-      {place === 1 && <Confetti />}
-      {place !== 1 && (
-        <span className="podium-tear" aria-hidden="true">
-          😭
-        </span>
-      )}
-      <div className={`podium-medal ${tier}`}>{place}</div>
-      <ClickableAvatar
-        src={pickAvatar(cu)}
-        large={pickAvatarLarge(cu)}
-        alt={cu.user.login}
-        login={cu.user.login}
-        fullName={fullName(cu)}
-        className={`podium-avatar tier-${tier}`}
+    <div className="xp">
+      <span>Niveau {int}</span>
+      <span>{Number(pct)} %</span>
+      <div
+        className="xp-bar"
+        style={{ "--p": Number(pct) / 100 } as React.CSSProperties}
+        aria-hidden="true"
       />
-      <div className="podium-login">
-        <ProfileLink login={cu.user.login} />
-      </div>
-      <div className="podium-level">
-        lvl <strong>{lvlInt}</strong>
-        <span className="podium-pct">.{String(lvlPct).padStart(2, "0")}</span>
-      </div>
-      <div className={`podium-step ${tier}`}>
-        {isMe ? (
-          <span className="podium-me-pill">TOI</span>
-        ) : (
-          <Link href={compareHref} className="podium-cmp">
-            Comparer
-          </Link>
-        )}
-      </div>
     </div>
+  );
+}
+
+function Card({
+  cu,
+  rank,
+  top,
+  index,
+  isMe,
+  compareHref,
+}: {
+  cu: CursusUserRow;
+  rank: number;
+  top: boolean;
+  index: number;
+  isMe: boolean;
+  compareHref: string;
+}) {
+  const days = daysUntil(cu.blackholed_at);
+  return (
+    <li
+      id={isMe ? "toi" : undefined}
+      className={`card${top ? ` top top-${rank}` : ""}${isMe ? " is-me" : ""}`}
+      style={{ "--i": Math.min(index, 16) } as React.CSSProperties}
+    >
+      <span className="card-rank">{rank}</span>
+      <div className="card-photo">
+        <ClickableAvatar
+          src={
+            top ? (cu.user.image?.versions?.large ?? pickAvatar(cu)) : pickAvatar(cu)
+          }
+          alt={cu.user.login}
+          login={cu.user.login}
+          className="card-img"
+          zoom={false}
+        />
+      </div>
+      <div className="card-who">
+        <MainLink cu={cu} isMe={isMe} compareHref={compareHref} />
+        <span className="card-name">{fullName(cu)}</span>
+      </div>
+      <div className="card-meta">
+        {cu.user.location ? (
+          <span className="online">
+            <span className="live-dot" aria-hidden="true" />
+            {cu.user.location}
+          </span>
+        ) : (
+          <span>hors ligne</span>
+        )}
+        <span>{cu.user.correction_point} pts</span>
+        <span>{cu.user.wallet} ₳</span>
+        {days !== null && days <= 0 && <span className="absorbed">absorbé</span>}
+      </div>
+      <LevelBar level={cu.level} />
+    </li>
   );
 }
 
@@ -232,17 +258,10 @@ export default async function RankingData({
 
   const hasNext = rawCount === PAGE_SIZE;
 
-  const showPodium = currentPage === 1 && rows.length >= 3;
-  const top3 = showPodium ? rows.slice(0, 3) : [];
-  const rest = showPodium ? rows.slice(3) : rows;
-  // Rang du premier élément de la grille "rest" : après le podium en page 1,
-  // sinon juste après les pages précédentes.
-  const restBaseRank = showPodium ? offset + 4 : offset + 1;
-
-  const myIdx = rows.findIndex((r) => r.user.login === login);
-  const myRankOnPage = myIdx >= 0 ? offset + myIdx + 1 : null;
-  const avgLevel =
-    rows.length > 0 ? rows.reduce((s, r) => s + r.level, 0) / rows.length : 0;
+  // Le podium n'a de sens qu'en tête de classement.
+  const showTop = currentPage === 1 && rows.length >= 3;
+  const myIndex = rows.findIndex((cu) => cu.user.login === login);
+  const me = myIndex >= 0 ? rows[myIndex] : null;
 
   const campusParam = campusId === null ? "all" : String(campusId);
 
@@ -266,168 +285,61 @@ export default async function RankingData({
     return `/compare/${encodeURIComponent(otherLogin)}?${params.toString()}`;
   };
 
+  if (error) {
+    return (
+      <div className="notice" role="alert">
+        <h2>Le classement n’a pas pu être chargé</h2>
+        <p>L’API 42 n’a pas répondu comme prévu. Recharge la page dans un instant.</p>
+        <pre>{error}</pre>
+      </div>
+    );
+  }
+
   return (
     <>
-      <div className="hero-stats">
-        {myRankOnPage && (
-          <div className="stat">
-            <div className="stat-value">#{myRankOnPage}</div>
-            <div className="stat-label">Ta position</div>
-          </div>
-        )}
-        <div className="stat">
-          <div className="stat-value">{avgLevel.toFixed(2)}</div>
-          <div className="stat-label">Moyenne page</div>
+      {rows.length === 0 && (
+        <div className="notice">
+          <h2>Personne dans ce classement</h2>
+          <p>Change de campus, de cursus ou d’année dans le titre ci-dessus.</p>
         </div>
-        <div className="stat">
-          <div className="stat-value">{rows.length}</div>
-          <div className="stat-label">Sur cette page</div>
-        </div>
-      </div>
-
-      {error && <pre className="err">{error}</pre>}
-      {!error && rows.length === 0 && (
-        <p className="muted">Aucun resultat.</p>
       )}
 
-      {showPodium && (
-        <section className="podium">
-          <PodiumSpot
-            cu={top3[1]}
-            place={2}
-            isMe={top3[1].user.login === login}
-            compareHref={buildCompareHref(top3[1].user.login)}
-          />
-          <PodiumSpot
-            cu={top3[0]}
-            place={1}
-            isMe={top3[0].user.login === login}
-            compareHref={buildCompareHref(top3[0].user.login)}
-          />
-          <PodiumSpot
-            cu={top3[2]}
-            place={3}
-            isMe={top3[2].user.login === login}
-            compareHref={buildCompareHref(top3[2].user.login)}
-          />
-        </section>
+      {rows.length > 0 && (
+        <ol className="cards" start={offset + 1}>
+          {rows.map((cu, i) => (
+            <Card
+              key={cu.id}
+              cu={cu}
+              rank={offset + i + 1}
+              top={showTop && i < 3}
+              index={i}
+              isMe={i === myIndex}
+              compareHref={buildCompareHref(cu.user.login)}
+            />
+          ))}
+        </ol>
       )}
 
-      {rest.length > 0 && (
-        <>
-          <h2 className="section-title">
-            {currentPage === 1
-              ? "Suite du classement"
-              : `Rangs ${restBaseRank} - ${restBaseRank + rest.length - 1}`}
-          </h2>
-          <section className="grid">
-            {rest.map((cu, i) => {
-              const rank = restBaseRank + i;
-              const isMe = cu.user.login === login;
-              const lvlInt = Math.floor(cu.level);
-              const lvlPct = Math.round((cu.level - lvlInt) * 100);
-              const bh = blackholeInfo(cu);
-
-              return (
-                <article key={cu.id} className={`card ${isMe ? "me" : ""}`}>
-                  <div className="rank-badge">#{rank}</div>
-                  {isMe && <div className="me-pill">TOI</div>}
-
-                  <div className="card-avatar-wrap">
-                    <ClickableAvatar
-                      src={pickAvatar(cu)}
-                      large={pickAvatarLarge(cu)}
-                      alt={cu.user.login}
-                      login={cu.user.login}
-                      fullName={fullName(cu)}
-                      className="avatar avatar-lg"
-                    />
-                  </div>
-
-                  <div className="card-head">
-                    <div className="login">
-                      <ProfileLink login={cu.user.login} />
-                    </div>
-                    <div className="fullname">{fullName(cu)}</div>
-                  </div>
-
-                  <div className="level-block">
-                    <div className="level-line">
-                      <span className="level-num">
-                        lvl <strong>{lvlInt}</strong>
-                      </span>
-                      <span className="level-pct">{lvlPct}%</span>
-                    </div>
-                    <div className="progress">
-                      <div
-                        className="progress-fill"
-                        style={{ width: `${lvlPct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="meta">
-                    <div className="meta-item">
-                      <span className="k">Eval pts</span>
-                      <span className="v">{cu.user.correction_point}</span>
-                    </div>
-                    <div className="meta-item">
-                      <span className="k">Wallet</span>
-                      <span className="v">{cu.user.wallet}</span>
-                    </div>
-                    <div className="meta-item">
-                      <span className="k">Status</span>
-                      <span className="v">
-                        {cu.user.location ? (
-                          <span className="dot-online">
-                            <span className="dot" /> {cu.user.location}
-                          </span>
-                        ) : (
-                          <span className="muted">offline</span>
-                        )}
-                      </span>
-                    </div>
-                    {bh && (
-                      <div className="meta-item">
-                        <span className="k">Cursus</span>
-                        <span className={`v ${bh.cls}`}>{bh.label}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {!isMe && (
-                    <Link
-                      href={buildCompareHref(cu.user.login)}
-                      className="cmp-btn"
-                    >
-                      Comparer →
-                    </Link>
-                  )}
-                </article>
-              );
-            })}
-          </section>
-        </>
+      {me && (
+        <MeDock
+          rank={offset + myIndex + 1}
+          login={login}
+          level={me.level.toFixed(2)}
+          src={pickAvatar(me)}
+        />
       )}
 
       {(currentPage > 1 || hasNext) && (
-        <nav className="pagination">
-          {currentPage > 1 ? (
-            <Link href={buildPageHref(currentPage - 1)} className="page-btn">
-              ← Precedent
+        <nav className="pager" aria-label="Pages du classement">
+          {currentPage > 1 && (
+            <Link href={buildPageHref(currentPage - 1)} className="quiet">
+              ← Rangs précédents
             </Link>
-          ) : (
-            <span className="page-btn disabled">← Precedent</span>
           )}
-
-          <span className="page-info">Page {currentPage}</span>
-
-          {hasNext ? (
-            <Link href={buildPageHref(currentPage + 1)} className="page-btn">
-              Suivant →
+          {hasNext && (
+            <Link href={buildPageHref(currentPage + 1)} className="pager-next">
+              Rangs suivants →
             </Link>
-          ) : (
-            <span className="page-btn disabled">Suivant →</span>
           )}
         </nav>
       )}

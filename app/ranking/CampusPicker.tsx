@@ -34,7 +34,7 @@ export default function CampusPicker({
 
   const isGlobal = currentCampus === "all";
   const currentLabel = isGlobal
-    ? "🌍 Global (tous les campus)"
+    ? "tous les campus"
     : (campuses.find((c) => String(c.id) === currentCampus)?.name ??
       "Choisir un campus");
 
@@ -51,11 +51,11 @@ export default function CampusPicker({
 
     // Épinglés en haut, hors regroupement par pays.
     if (q === "" || match("global tous les campus") || match("monde")) {
-      pushOption({ value: "all", label: "🌍 Global (tous les campus)" });
+      pushOption({ value: "all", label: "Tous les campus" });
     }
     const my = campuses.find((c) => c.id === myCampusId);
     if (my && (match(my.name) || match(my.country ?? ""))) {
-      pushOption({ value: String(my.id), label: my.name, tag: "Ton campus" });
+      pushOption({ value: String(my.id), label: my.name, tag: "le tien" });
     }
 
     // Reste groupé par pays (ordre alphabétique).
@@ -81,6 +81,14 @@ export default function CampusPicker({
     }
     return { rows, options };
   }, [query, campuses, myCampusId]);
+
+  // Garde l'option active visible pendant la navigation au clavier.
+  useEffect(() => {
+    if (!open) return;
+    rootRef.current
+      ?.querySelector(".campus-option.active")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [active, open]);
 
   // Recentre la sélection clavier quand la liste change.
   useEffect(() => {
@@ -130,16 +138,13 @@ export default function CampusPicker({
     <div className="campus-picker" ref={rootRef}>
       <button
         type="button"
-        className="campus-trigger"
+        className="word"
         onClick={() => setOpen((o) => !o)}
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span className="campus-trigger-name">{currentLabel}</span>
-        <span className={`campus-chevron ${open ? "up" : ""}`} aria-hidden>
-          ▾
-        </span>
+        {currentLabel}
       </button>
 
       {open && (
@@ -148,7 +153,8 @@ export default function CampusPicker({
             ref={inputRef}
             className="campus-search"
             type="text"
-            placeholder="Rechercher un campus…"
+            placeholder="Ville ou pays"
+            aria-label="Rechercher un campus"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}

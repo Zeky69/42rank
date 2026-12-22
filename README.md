@@ -41,7 +41,7 @@ Toutes les données viennent en direct de l'API 42 v2.
 | Session / Auth | **iron-session** (cookie chiffré) + OAuth 42 `authorization_code` |
 | Graphiques | **Recharts** |
 | Styles | **CSS vanilla** (`app/globals.css`, aucun framework UI) |
-| Police | **Syne** (via `next/font/google`) |
+| Police | **Host Grotesk** (via `next/font/google`) |
 | Source de données | **API 42 v2** (`api.intra.42.fr`) |
 | Port de dev/prod | **4266** |
 
@@ -108,13 +108,11 @@ elle redirige directement vers `/ranking`.
 Elle contient :
 - **Hero** avec titre, accroche et un bouton « Se connecter avec 42 » qui pointe
   vers `/api/auth/login`.
-- **Aperçu mocké** d'un classement (podium + lignes) — données fictives
-  (`MOCK_USERS`) à but purement décoratif.
-- **Compteurs live** : nombre d'utilisateurs *actifs maintenant* et nombre total
-  de membres depuis le lancement (issus de `lib/stats.ts`).
-- **Bloc « Ce que tu obtiens »** : 3 cartes de fonctionnalités (`FEATURES`).
-- **Bloc « Comment ça marche »** : 3 étapes (`STEPS`).
-- **CTA final** répété en bas de page.
+- **Remontée d'exemple** (`RIVALS`) : « toi » double quatre personnes,
+  purement décoratif.
+- **Aperçu du duel** (`EXAMPLE_PLAN`) : trois projets d'exemple.
+- **Fréquentation live** : actifs maintenant, membres, pic, courbe sur 14 jours
+  (issus de `lib/stats.ts`).
 
 ### 2. Authentification OAuth 42
 
@@ -146,23 +144,20 @@ Page protégée (redirige vers `/` sans session). Elle affiche le classement des
 **niveau décroissant**.
 
 Éléments de la page :
-- **Topbar** : « Connecté en tant que *login* » + lien de déconnexion.
-- **Hero** : titre (« Classement » ou « Classement global »), sous-titre
-  campus · piscine, et le widget [Rang mondial](#4-rang-mondial-globalrank).
-- **Filtres** ([Filters.tsx](app/ranking/Filters.tsx)) : sélecteur de campus +
-  menu déroulant d'année de piscine. Changer un filtre repart sur la page 1.
-- **Stats de la page** (`hero-stats`) : ta position, le niveau moyen de la page,
-  le nombre d'inscrits sur la page.
-- **Podium** (page 1 uniquement, si ≥ 3 résultats) : top 3 avec médailles
-  or/argent/bronze, photo, niveau détaillé et bouton « Comparer » (ou pastille
-  « TOI »).
-- **Grille de cartes** : pour chaque étudiant — rang, photo cliquable, login
-  (lien vers l'intra), nom complet, badge pays + campus (en mode global), niveau
-  avec barre de progression, eval points, wallet, statut en ligne/offline (avec
-  sa `location`), état du **cursus** (actif / absorbé par la blackhole), et un
-  bouton « Comparer ».
-- **Pagination** : Précédent / Suivant. « Suivant » se désactive quand la page
-  renvoie moins de 100 résultats (donc plus de page suivante).
+- **Titre-filtre** ([Filters.tsx](app/ranking/Filters.tsx)) : « Le classement
+  *42cursus* à *Angoulême*, piscine *2024* ». Chaque mot souligné ouvre son
+  choix. Changer un filtre repart sur la page 1.
+- **Ta position** ([PromoStats.tsx](app/ranking/PromoStats.tsx)) : place dans la
+  promo, [rang mondial](#4-rang-mondial-globalrank), top %, et profil de la
+  promo (une barre par étudiant, la tienne en bleu).
+- **Cards** : une card par étudiant, le top 3 en couleur et un peu plus grand.
+  Rang, photo, barre d'avancée vers le niveau suivant (`LevelBar`),
+  login, nom, poste, eval points, wallet, blackhole. Toute la card est cliquable
+  et ouvre le duel (ou ton profil intra si c'est toi). La tienne est bleue.
+- **Rappel de ta place** (`MeDock`) : pastille flottante qui ramène à ta card,
+  visible seulement quand celle-ci est hors écran.
+- **Pagination** : « Rangs précédents » / « Rangs suivants », affichés seulement
+  s'ils mènent quelque part.
 
 **Mode campus vs mode global** : le filtre campus peut valoir un id précis ou
 `all`. En mode global (`all`), aucun filtre `campus_id` n'est envoyé à l'API et
@@ -173,7 +168,7 @@ chaque carte est annotée d'un **badge pays + campus** récupéré via
 
 Fichier : [app/ranking/GlobalRank.tsx](app/ranking/GlobalRank.tsx)
 
-Widget affiché dans le hero. Il calcule le **rang mondial exact** de
+Affiché à côté de ta place (masqué en vue globale, où elle est déjà mondiale). Il calcule le **rang mondial exact** de
 l'utilisateur dans sa promo : on parcourt le classement global (tous campus)
 trié par niveau, filtré sur l'année de piscine, et on compte combien de
 personnes sont classées avant lui jusqu'à le trouver (jusqu'à 20 pages de 100).
@@ -186,8 +181,8 @@ Fichier : [app/ranking/CampusPicker.tsx](app/ranking/CampusPicker.tsx)
 
 Composant client : un dropdown custom avec **recherche** et **navigation
 clavier**. Particularités :
-- Option **« 🌍 Global (tous les campus) »** épinglée en haut.
-- **Ton campus** épinglé juste après, avec le tag « Ton campus ».
+- Option **« Tous les campus »** épinglée en haut.
+- **Ton campus** épinglé juste après, avec la mention « le tien ».
 - Le reste des campus est **groupé par pays** (ordre alphabétique), chaque
   groupe préfixé du drapeau du pays.
 - Champ de recherche qui filtre par nom de campus **ou** par pays.
@@ -215,19 +210,14 @@ d'examens (même projet, `project.id` différent selon le campus/session) :
 par `project.id`, par `slug`, et par `parent_id`.
 
 Éléments de la page :
-- **En-tête VS** (`vs2`) : les deux avatars, niveaux détaillés, barres de
-  progression, et l'**écart de niveau** (« tu es devant » / « écart à combler »
-  / « ex aequo »).
-- **Bandeau KPI** : nombre de projets validés de chacun, écart en projets, et
-  nombre total d'actions pour rattraper.
-- **Plan d'action** (`prioritized`) : la liste fusionnée *à rendre* + *à retry*,
-  **classée par XP décroissant** — commencer par le `#1` est le chemin le plus
-  rapide pour rattraper le rival. Chaque carte indique le type (À RENDRE / À
-  RETRY), la note (ou la transition note actuelle → note cible), et le **gain
-  d'XP estimé**.
-- **« Ce que tu as en plus »** (`brag`) : deux colonnes *Tu domines* et *Toi
-  seul*, pour le côté fierté.
-- **État vide** : si rien à rattraper, un message « Tu es au niveau ou devant ».
+- **Titre** : l'écart de niveau en toutes lettres.
+- **Deux portraits** (`faces`) face à face, avec niveau et barre. Bleu = toi,
+  corail = le rival, y compris dans le graphique.
+- **Le match** (`board`) : un carré par projet, du bleu (toi) au corail (lui).
+- **Plan** (`prioritized`) : *à rendre* + *à refaire*, **classés par XP
+  décroissant**. Chaque card montre le gain d'XP et les deux notes en barres
+  (`Versus`) ; plus elle est colorée, plus le projet rapporte.
+- **Projets où tu es devant** (`lead`) : mêmes barres, cards bleues.
 
 ### 7. Graphique de progression
 
@@ -253,10 +243,10 @@ chargement. Le design détaillé est documenté dans
 
 Fichier : [app/ranking/ClickableAvatar.tsx](app/ranking/ClickableAvatar.tsx)
 
-Tout avatar est cliquable et ouvre la photo en grand dans une **lightbox**
+Dans le duel, chaque avatar ouvre la photo en grand dans une **lightbox**
 (fermeture par clic extérieur, croix, ou touche Échap). Le modal est rendu via
-`createPortal` vers `document.body` pour échapper au `transform` CSS des cartes
-parentes (sinon `position: fixed` serait piégé par le containing block). Si
+`createPortal` vers `document.body` pour échapper au `transform` CSS des éléments
+parents (sinon `position: fixed` serait piégé par le containing block). Si
 aucune photo n'est disponible, on affiche les deux premières lettres du login.
 
 ### 9. Statistiques de fréquentation
@@ -279,9 +269,10 @@ composant réutilisé partout : un lien vers le profil intra
 
 ```
 app/
-  layout.tsx                       Layout racine (police Syne, <html lang="fr">, métadonnées)
+  layout.tsx                       Layout racine (police Host Grotesk, <html lang="fr">, métadonnées)
   globals.css                      Toute la feuille de style (vanilla CSS)
-  page.tsx                         Landing page (hero, features, stats, CTA)
+  page.tsx                         Landing page (hero, remontée, duel, stats)
+  Topbar.tsx                       Barre du haut
   ProfileLink.tsx                  Lien réutilisable vers le profil intra 42
 
   api/auth/login/route.ts          Redirection vers l'OAuth 42 (scope public)
@@ -291,10 +282,11 @@ app/
 
   ranking/
     page.tsx                       Shell : session, fetch campus, filtres, Suspense
-    RankingData.tsx                Fetch + rendu (podium + cartes + pagination + badges)
+    RankingData.tsx                Fetch + rendu (cards + pagination)
     RankingSkeleton.tsx            Placeholder shimmer pendant le chargement
-    Filters.tsx                    Barre de filtres (CampusPicker + select année)
+    Filters.tsx                    Titre-filtre (CampusPicker + selects)
     CampusPicker.tsx               Dropdown campus : recherche, clavier, groupé par pays
+    MeDock.tsx                     Pastille flottante vers ta card
     GlobalRank.tsx                 Widget « rang mondial » exact dans la promo
     ClickableAvatar.tsx            Avatar + lightbox photo (via createPortal)
 
@@ -308,6 +300,7 @@ app/
 
 lib/
   session.ts                       Wrapper iron-session (typage SessionData, options cookie)
+  level.ts                         Découpe d'un niveau en entier + centièmes
   base-url.ts                      Origin public dérivé de REDIRECT_URI
   ft-api.ts                        Client API 42 : fetch + cache mémoire + dedup + rate limit + TTLs + helpers XP
   cursus-xp-disk-cache.ts          Cache disque de la table {projectId → XP} d'un cursus

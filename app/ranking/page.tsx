@@ -9,7 +9,8 @@ import FiltersSkeleton from "./FiltersSkeleton";
 import FiltersAsync from "./FiltersAsync";
 import GlobalRank from "./GlobalRank";
 import PromoStats from "./PromoStats";
-import HeroSubtitle from "./HeroSubtitle";
+import StandingSkeleton from "./StandingSkeleton";
+import Topbar from "../Topbar";
 
 export const dynamic = "force-dynamic";
 
@@ -42,14 +43,14 @@ export default async function RankingPage({
 
   if (!campusId || !poolYear || !cursusId) {
     return (
-      <main>
-        <h1>Donnees manquantes</h1>
-        <p>
-          campus={String(campusId)} · pool_year={String(poolYear)} · cursus=
-          {String(cursusId)}
-        </p>
-        <p>
-          <a href="/api/auth/logout">Se deconnecter</a>
+      <main className="shell">
+        <Topbar login={login} />
+        <h1 className="sentence">Ton profil 42 est incomplet</h1>
+        <p className="muted">
+          Il manque une information pour te classer : campus{" "}
+          {campusId ?? "inconnu"}, année de piscine {poolYear ?? "inconnue"},
+          cursus {cursusId ?? "inconnu"}. Quitte puis reconnecte-toi pour
+          réessayer.
         </p>
       </main>
     );
@@ -79,59 +80,20 @@ export default async function RankingPage({
   const dataKey = `${isGlobal ? "all" : selectedCampusId}-${selectedCursusId}-${selectedPoolYear}-${selectedPoolMonth}-${selectedPage}`;
 
   return (
-    <main className="wide">
-      <div className="topbar">
-        <span>
-          Connecte en tant que <strong>{login}</strong>
-        </span>
-        <a href="/api/auth/logout">Se deconnecter</a>
-      </div>
-
-      <header className="hero">
-        <div>
-          <h1>{isGlobal ? "Classement global" : "Classement"}</h1>
-          <Suspense
-            fallback={
-              <p className="sub">
-                Cursus {selectedCursusId} ·{" "}
-                {isGlobal ? "Tous les campus" : `Campus ${selectedCampusId}`} · Piscine{" "}
-                {selectedPoolYear}
-              </p>
-            }
-          >
-            <HeroSubtitle
-              accessToken={accessToken!}
-              isGlobal={isGlobal}
-              selectedCampusId={selectedCampusId}
-              selectedCursusId={selectedCursusId}
-              selectedPoolYear={selectedPoolYear}
-              selectedPoolMonth={selectedPoolMonth}
-              myCampusId={campusId}
-              myCampusName={campusName}
-            />
-          </Suspense>
-        </div>
-        <Suspense
-          fallback={
-            <div className="global-rank loading">
-              <span className="global-rank-num">#…</span>
-              <span className="global-rank-lbl">Rang mondial</span>
-            </div>
-          }
-        >
-          <GlobalRank
-            accessToken={accessToken!}
-            userId={userId!}
-            cursusId={selectedCursusId}
-            poolYear={selectedPoolYear}
-            poolMonth={selectedPoolMonth}
-          />
-        </Suspense>
-      </header>
+    <main className="shell">
+      <Topbar login={login} />
 
       <Suspense
         key={`filters-${isGlobal ? "all" : selectedCampusId}`}
-        fallback={<FiltersSkeleton showPoolMonth={selectedPoolMonth !== "all"} />}
+        fallback={
+          <FiltersSkeleton
+            isGlobal={isGlobal}
+            campusName={
+              selectedCampusId === campusId ? campusName : undefined
+            }
+            poolYear={selectedPoolYear}
+          />
+        }
       >
         <FiltersAsync
           accessToken={accessToken!}
@@ -145,19 +107,41 @@ export default async function RankingPage({
         />
       </Suspense>
 
-      <Suspense
-        key={`promo-${isGlobal ? "all" : selectedCampusId}-${selectedCursusId}-${selectedPoolYear}-${selectedPoolMonth}`}
-        fallback={null}
-      >
-        <PromoStats
-          accessToken={accessToken!}
-          login={login!}
-          campusId={selectedCampusId}
-          poolYear={selectedPoolYear}
-          poolMonth={selectedPoolMonth}
-          cursusId={selectedCursusId}
-        />
-      </Suspense>
+      <section className="standing" aria-label="Ta position">
+        <Suspense
+          key={`promo-${isGlobal ? "all" : selectedCampusId}-${selectedCursusId}-${selectedPoolYear}-${selectedPoolMonth}`}
+          fallback={<StandingSkeleton />}
+        >
+          <PromoStats
+            accessToken={accessToken!}
+            login={login!}
+            campusId={selectedCampusId}
+            poolYear={selectedPoolYear}
+            poolMonth={selectedPoolMonth}
+            cursusId={selectedCursusId}
+          />
+        </Suspense>
+        {/* En vue globale, la place affichée par PromoStats est déjà mondiale. */}
+        {!isGlobal && (
+          <Suspense
+            key={`world-${selectedCursusId}-${selectedPoolYear}-${selectedPoolMonth}`}
+            fallback={
+              <div className="tile fig fig-world is-loading">
+                <span className="fig-val">…</span>
+                <span className="fig-lbl">dans le monde</span>
+              </div>
+            }
+          >
+            <GlobalRank
+              accessToken={accessToken!}
+              userId={userId!}
+              cursusId={selectedCursusId}
+              poolYear={selectedPoolYear}
+              poolMonth={selectedPoolMonth}
+            />
+          </Suspense>
+        )}
+      </section>
 
       <Suspense key={dataKey} fallback={<RankingSkeleton />}>
         <RankingData

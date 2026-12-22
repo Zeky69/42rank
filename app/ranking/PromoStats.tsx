@@ -2,7 +2,7 @@ import { ftFetch, Priority, TTL } from "@/lib/ft-api";
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 25; // garde-fou : 2500 étudiants max scannés pour les stats
-const BUCKET = 2; // largeur d'un barreau d'histogramme, en niveaux
+const MAX_BARS = 120; // au-delà, les barres du profil deviennent illisibles
 
 type Row = {
   level: number;
@@ -60,6 +60,20 @@ function median(sorted: number[]): number {
     : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+// Profil de la promo : une barre par étudiant, du premier au dernier. Les
+// grandes promos sont échantillonnées régulièrement.
+function profile(levels: number[], myIndex: number) {
+  const count = Math.min(MAX_BARS, levels.length);
+  const mine =
+    myIndex < 0 ? -1 : Math.min(count - 1, Math.floor((myIndex / levels.length) * count));
+  const bars = Array.from({ length: count }, (_, i) =>
+    i === mine
+      ? levels[myIndex]
+      : levels[Math.floor((i * levels.length) / count)],
+  );
+  return { bars, mine };
+}
+
 type Props = {
   accessToken: string;
   login: string;
@@ -95,66 +109,62 @@ export default async function PromoStats({
   // Percentile de l'utilisateur : combien de gens sont au-dessus de lui dans
   // la promo → « top X% ». myLevel vient directement de la promo déjà chargée.
   const myLevel = promo.find((p) => p.login === login)?.level;
+  const myRank =
+    typeof myLevel === "number"
+      ? promo.findIndex((p) => p.login === login) + 1
+      : null;
   const myPercentile =
     typeof myLevel === "number"
       ? Math.max(1, Math.ceil(((asc.filter((v) => v > myLevel).length + 1) / n) * 100))
       : null;
 
-  // Histogramme : on regroupe par tranche de BUCKET niveaux.
-  const maxLevel = asc[n - 1];
-  const bucketCount = Math.max(1, Math.ceil((maxLevel + 0.001) / BUCKET));
-  const buckets = new Array<number>(bucketCount).fill(0);
-  for (const v of asc) {
-    const idx = Math.min(bucketCount - 1, Math.floor(v / BUCKET));
-    buckets[idx]++;
-  }
-  const bucketMax = Math.max(...buckets);
+  const { bars, mine } = profile(
+    promo.map((p) => p.level),
+    myRank !== null ? myRank - 1 : -1,
+  );
+  const topLevel = asc[n - 1] || 1;
 
   return (
-    <section className="promo-stats">
-      <div className="promo-stats-row">
-        <div className="stat">
-          <div className="stat-value">{n}</div>
-          <div className="stat-label">Promo entière</div>
+    <>
+      {myRank !== null && (
+        <div className="tile fig fig-place">
+          <span className="fig-val">
+            {myRank.toLocaleString("fr-FR")}
+            <sup>{myRank === 1 ? "er" : "e"}</sup>
+          </span>
+          <span className="fig-lbl">
+            sur {n.toLocaleString("fr-FR")}
+            {campusId === null ? " dans le monde" : ""}
+          </span>
         </div>
-        <div className="stat">
-          <div className="stat-value">{med.toFixed(2)}</div>
-          <div className="stat-label">Niveau médian</div>
+      )}
+      {myPercentile !== null && (
+        <div className="tile fig fig-top">
+          <span className="fig-val">top {myPercentile} %</span>
+          <span className="fig-lbl">de la promo</span>
         </div>
-        <div className="stat">
-          <div className="stat-value">{mean.toFixed(2)}</div>
-          <div className="stat-label">Niveau moyen</div>
-        </div>
-        <div className="stat">
-          <div className="stat-value">±{stddev.toFixed(2)}</div>
-          <div className="stat-label">Écart-type</div>
-        </div>
-        {myPercentile !== null && (
-          <div className="stat stat-accent">
-            <div className="stat-value">top {myPercentile}%</div>
-            <div className="stat-label">Toi dans la promo</div>
-          </div>
-        )}
-      </div>
+      )}
 
-      <div className="promo-hist">
-        {buckets.map((count, i) => (
-          <div
-            key={i}
-            className="promo-hist-col"
-            title={`lvl ${i * BUCKET}–${(i + 1) * BUCKET} · ${count}`}
-          >
-            <div className="promo-hist-bar-wrap">
-              <div
-                className="promo-hist-bar"
-                style={{ height: `${bucketMax ? (count / bucketMax) * 100 : 0}%` }}
-              />
-            </div>
-            <span className="promo-hist-xlbl">{i * BUCKET}</span>
-          </div>
-        ))}
-      </div>
-      <p className="promo-hist-cap">Distribution des niveaux de la promo</p>
-    </section>
+      <figure className="tile profile">
+        <div className="profile-bars" aria-hidden="true">
+          {bars.map((level, i) => (
+            <span
+              key={i}
+              className={i === mine ? "is-me" : undefined}
+              style={
+                {
+                  height: `${Math.max(1, (level / topLevel) * 100)}%`,
+                  "--i": i,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+        </div>
+        <figcaption>
+          Le niveau de toute la promo, du premier au dernier. Médiane {med.toFixed(2)}, moyenne{" "}
+          {mean.toFixed(2)}, écart-type {stddev.toFixed(2)}.
+        </figcaption>
+      </figure>
+    </>
   );
 }

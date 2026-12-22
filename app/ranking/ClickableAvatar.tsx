@@ -12,6 +12,8 @@ type Props = {
   login: string;
   fullName?: string;
   className?: string;
+  // false : simple image, quand l'avatar est déjà dans une ligne cliquable.
+  zoom?: boolean;
 };
 
 export default function ClickableAvatar({
@@ -21,6 +23,7 @@ export default function ClickableAvatar({
   login,
   fullName,
   className = "avatar",
+  zoom = true,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -54,6 +57,20 @@ export default function ClickableAvatar({
   const shown = fallback?.src ?? avatarUrl(src)!;
   const shownLarge = fallback?.src ?? avatarUrl(large ?? src)!;
 
+  const image = (
+    <img
+      ref={imgRef}
+      className={className}
+      src={shown}
+      alt={zoom ? alt : ""}
+      title={fallback?.title}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+    />
+  );
+  if (!zoom) return image;
+
   return (
     <>
       <button
@@ -62,15 +79,7 @@ export default function ClickableAvatar({
         onClick={() => setOpen(true)}
         aria-label={`Voir la photo de ${login}`}
       >
-        <img
-          ref={imgRef}
-          className={className}
-          src={shown}
-          alt={alt}
-          title={fallback?.title}
-          loading="lazy"
-          onError={() => setFailed(true)}
-        />
+        {image}
       </button>
 
       {open &&

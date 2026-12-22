@@ -1,5 +1,4 @@
 import { ftFetch, Priority, TTL } from "@/lib/ft-api";
-import { poolMonthLabel } from "@/lib/pool-months";
 
 type Row = {
   level: number;
@@ -93,14 +92,18 @@ export default async function GlobalRank({
     if (rank === null && reachedEnd) return null;
 
     return (
-      <div className="global-rank">
-        <span className="global-rank-num">
-          {rank !== null ? `#${rank.toLocaleString("fr-FR")}` : `#${(MAX_PAGES * PAGE_SIZE).toLocaleString("fr-FR")}+`}
+      <div className="tile fig fig-world">
+        <span className="fig-val">
+          {rank !== null ? (
+            <>
+              {rank.toLocaleString("fr-FR")}
+              <sup>{rank === 1 ? "er" : "e"}</sup>
+            </>
+          ) : (
+            `${(MAX_PAGES * PAGE_SIZE).toLocaleString("fr-FR")}+`
+          )}
         </span>
-        <span className="global-rank-lbl">
-          Rang mondial · Piscine {poolYear}
-          {poolMonth !== "all" ? ` (${poolMonthLabel(poolMonth)})` : ""}
-        </span>
+        <span className="fig-lbl">dans le monde</span>
       </div>
     );
   } catch {

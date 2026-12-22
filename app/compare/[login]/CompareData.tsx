@@ -3,6 +3,7 @@ import { ftFetch, TTL, TokenExpiredError } from "@/lib/ft-api";
 import { loadCursusXP, saveCursusXP } from "@/lib/cursus-xp-disk-cache";
 import ClickableAvatar from "../../ranking/ClickableAvatar";
 import ProfileLink from "../../ProfileLink";
+import { splitLevel } from "@/lib/level";
 
 type ProjectsUser = {
   id: number;
@@ -109,23 +110,78 @@ function fmtXP(xp: number): string {
   return xp.toLocaleString("fr-FR");
 }
 
-function markClass(mark: number | null): string {
-  if (mark === null) return "mark-na";
-  if (mark >= 125) return "mark-gold";
-  if (mark >= 100) return "mark-perfect";
-  if (mark >= 75) return "mark-good";
-  if (mark >= 50) return "mark-ok";
-  return "mark-bad";
+const MAX_MARK = 125;
+
+// Les deux notes d'un projet, face à face. undefined = projet pas rendu.
+function Versus({
+  mine,
+  theirs,
+  login,
+}: {
+  mine?: number | null;
+  theirs?: number | null;
+  login: string;
+}) {
+  const row = (side: "me" | "them", who: string, mark?: number | null) => (
+    <div className={`vs-row ${side}${mark === undefined ? " none" : ""}`}>
+      <span className="vs-who">{who}</span>
+      <span
+        className="vs-bar"
+        style={
+          { "--p": Math.min((mark ?? 0) / MAX_MARK, 1) } as React.CSSProperties
+        }
+        aria-hidden="true"
+      />
+      <span className="vs-mark">
+        {mark === undefined ? "pas rendu" : (mark ?? "–")}
+      </span>
+    </div>
+  );
+  return (
+    <div className="vs">
+      {row("me", "toi", mine)}
+      {row("them", login, theirs)}
+    </div>
+  );
 }
 
-function MarkChip({ mark }: { mark: number | null }) {
-  return <span className={`mark-chip ${markClass(mark)}`}>{mark ?? "—"}</span>;
-}
-
-function fmtLevel(level: number) {
-  const i = Math.floor(level);
-  const p = Math.round((level - i) * 100);
-  return { int: i, pct: String(p).padStart(2, "0") };
+function Portrait({
+  user,
+  level,
+  scale,
+  side,
+  ahead,
+}: {
+  user: ApiUser;
+  level: number;
+  scale: number;
+  side: "me" | "them";
+  ahead: boolean;
+}) {
+  const [int, pct] = splitLevel(level);
+  return (
+    <div
+      className={`tile face ${side}${ahead ? " ahead" : ""}`}
+      style={{ "--p": level / scale } as React.CSSProperties}
+    >
+      <ClickableAvatar
+        src={user.image?.versions?.large ?? user.image?.link ?? null}
+        large={user.image?.link ?? user.image?.versions?.large ?? null}
+        alt={user.login}
+        login={user.login}
+        fullName={user.usual_full_name ?? user.displayname}
+        className="face-img"
+      />
+      <div className="face-label">
+        <ProfileLink login={user.login} />
+        <span className="level">
+          {int}
+          <small>.{pct}</small>
+        </span>
+      </div>
+      <div className="face-bar" aria-hidden="true" />
+    </div>
+  );
 }
 
 type Props = {
@@ -217,12 +273,18 @@ export default async function CompareData({
   const toRetry: Both[] = [];
   const youAhead: Both[] = [];
   const onlyYou: ProjectsUser[] = [];
+  const even: string[] = [];
+  // Un même projet peut exister en plusieurs variantes dans l’API.
+  const seen = new Set<string>();
 
   for (const tp of theirValidated) {
     const mp = findMyMatch(tp);
     if (!mp) {
       toDo.push(tp);
     } else {
+      const pair = `${tp.project.name}:${mp.final_mark}:${tp.final_mark}`;
+      if (seen.has(pair)) continue;
+      seen.add(pair);
       const my = mp.final_mark ?? 0;
       const their = tp.final_mark ?? 0;
       const row: Both = {
@@ -237,6 +299,7 @@ export default async function CompareData({
       };
       if (their > my) toRetry.push(row);
       else if (my > their) youAhead.push(row);
+      else even.push(tp.project.name);
     }
   }
   for (const mp of myValidated) {
@@ -288,125 +351,127 @@ export default async function CompareData({
   youAhead.sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
   onlyYou.sort((a, b) => (b.final_mark ?? 0) - (a.final_mark ?? 0));
 
-  const myL = fmtLevel(myLevel);
-  const theirL = fmtLevel(theirLevel);
-  const projDiff = theirValidated.length - myValidated.length;
-
-
   if (error) {
-    return <pre className="err">{error}</pre>;
+    return (
+      <div className="notice" role="alert">
+        <h2>Le duel n’a pas pu être chargé</h2>
+        <p>L’API 42 n’a pas répondu comme prévu. Recharge la page dans un instant.</p>
+        <pre>{error}</pre>
+      </div>
+    );
   }
   if (!me || !them) {
-    return <p className="muted">Donnees indisponibles.</p>;
+    return (
+      <div className="notice">
+        <h2>Ce profil est introuvable</h2>
+      </div>
+    );
   }
+
+  const scale = Math.max(myLevel, theirLevel, 1);
+  const gap = Math.abs(levelDiff).toFixed(2);
+  const levels = Number(gap) >= 2 ? "niveaux" : "niveau";
+  const tied = gap === "0.00";
+
+  // Un carré par projet, du plus « toi » au plus « lui ».
+  const pl = (word: string, n: number) => (n > 1 ? `${word}s` : word);
+  const board = [
+    { key: "only-me", label: `${pl("validé", onlyYou.length)} par toi seul`, names: onlyYou.map((p) => p.project.name) },
+    { key: "ahead-me", label: `${pl("mieux noté", youAhead.length)} chez toi`, names: youAhead.map((p) => p.name) },
+    { key: "even", label: "à égalité", names: even },
+    { key: "ahead-them", label: `${pl("mieux noté", toRetry.length)} chez ${them.login}`, names: toRetry.map((p) => p.name) },
+    { key: "only-them", label: `${pl("validé", toDo.length)} par ${them.login} seul`, names: toDo.map((p) => p.project.name) },
+  ].filter((g) => g.names.length > 0);
+  const myWins = onlyYou.length + youAhead.length;
+  const theirWins = toDo.length + toRetry.length;
+  const maxValidated = Math.max(myValidated.length, theirValidated.length, 1);
+  const maxImpact = Math.max(...prioritized.map((p) => p.impact), 1);
 
   return (
     <>
-      <section className="vs2">
-        <div className={`vs2-side ${youAheadOnLevel ? "ahead" : ""}`}>
-          <ClickableAvatar
-            src={me.image?.versions?.medium ?? me.image?.link ?? null}
-            large={me.image?.versions?.large ?? me.image?.link ?? null}
-            alt={me.login}
-            login={me.login}
-            fullName={me.usual_full_name ?? me.displayname}
-            className="vs2-avatar"
-          />
-          <div className="vs2-tag">TOI</div>
-          <div className="vs2-login">
-            <ProfileLink login={me.login} />
-          </div>
-          <div className="vs2-lvl">
-            <span className="vs2-lvl-num">{myL.int}</span>
-            <span className="vs2-lvl-pct">.{myL.pct}</span>
-          </div>
-          <div className="vs2-bar">
-            <div
-              className="vs2-bar-fill me"
-              style={{ width: `${parseInt(myL.pct, 10)}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="vs2-center">
-          <div className="vs2-badge">VS</div>
-          <div
-            className={`vs2-gap ${youAheadOnLevel ? "pos" : levelDiff === 0 ? "neu" : "neg"}`}
-          >
-            {levelDiff === 0
-              ? "egalite"
+      <section className="faces" aria-label="Niveaux comparés">
+        <Portrait
+          user={me}
+          level={myLevel}
+          scale={scale}
+          side="me"
+          ahead={tied || youAheadOnLevel}
+        />
+        <h1 className="tile gap">
+          <span className="big">{tied ? "=" : gap}</span>
+          <span>
+            {tied
+              ? `Toi et ${them.login}, au coude à coude`
               : youAheadOnLevel
-                ? `+${Math.abs(levelDiff).toFixed(2)} lvl`
-                : `-${levelDiff.toFixed(2)} lvl`}
+                ? `${levels} d’avance sur ${them.login}`
+                : `${levels} de retard sur ${them.login}`}
+          </span>
+        </h1>
+        <div className="tile count">
+          <p>Projets validés</p>
+          <div>
+            <span className="big c-me">{myValidated.length}</span>
+            <span>toi</span>
+            <span
+              className="count-bar c-me"
+              style={{ "--p": myValidated.length / maxValidated } as React.CSSProperties}
+              aria-hidden="true"
+            />
           </div>
-          <div className="vs2-gap-label">
-            {youAheadOnLevel
-              ? "tu es devant"
-              : levelDiff === 0
-                ? "ex aequo"
-                : "ecart a combler"}
-          </div>
-        </div>
-
-        <div
-          className={`vs2-side ${!youAheadOnLevel && levelDiff !== 0 ? "ahead" : ""}`}
-        >
-          <ClickableAvatar
-            src={them.image?.versions?.medium ?? them.image?.link ?? null}
-            large={them.image?.versions?.large ?? them.image?.link ?? null}
-            alt={them.login}
-            login={them.login}
-            fullName={them.usual_full_name ?? them.displayname}
-            className="vs2-avatar"
-          />
-          <div className="vs2-tag them">RIVAL</div>
-          <div className="vs2-login">
-            <ProfileLink login={them.login} />
-          </div>
-          <div className="vs2-lvl">
-            <span className="vs2-lvl-num">{theirL.int}</span>
-            <span className="vs2-lvl-pct">.{theirL.pct}</span>
-          </div>
-          <div className="vs2-bar">
-            <div
-              className="vs2-bar-fill them"
-              style={{ width: `${parseInt(theirL.pct, 10)}%` }}
+          <div>
+            <span className="big c-them">{theirValidated.length}</span>
+            <span>{them.login}</span>
+            <span
+              className="count-bar c-them"
+              style={{ "--p": theirValidated.length / maxValidated } as React.CSSProperties}
+              aria-hidden="true"
             />
           </div>
         </div>
+        <Portrait
+          user={them}
+          level={theirLevel}
+          scale={scale}
+          side="them"
+          ahead={tied || !youAheadOnLevel}
+        />
       </section>
 
-      <section className="kpi-strip">
-        <div className="kpi">
-          <div className="kpi-val">{myValidated.length}</div>
-          <div className="kpi-lbl">projets valides (toi)</div>
-        </div>
-        <div className="kpi">
-          <div className="kpi-val">{theirValidated.length}</div>
-          <div className="kpi-lbl">projets valides ({them.login})</div>
-        </div>
-        <div className={`kpi ${projDiff > 0 ? "warn" : "good"}`}>
-          <div className="kpi-val">
-            {projDiff > 0 ? `-${projDiff}` : `+${-projDiff}`}
+      {board.length > 0 && (
+        <section className="tile board">
+          <h2>
+            <span className="c-me">Tu mènes sur {myWins}</span>
+            <span className="c-them">
+              {them.login} sur {theirWins}
+            </span>
+          </h2>
+          <div className="board-cells" aria-hidden="true">
+            {board.flatMap((g) =>
+              g.names.map((name, i) => (
+                <span key={`${g.key}-${i}`} className={g.key} title={`${name}, ${g.label}`} />
+              )),
+            )}
           </div>
-          <div className="kpi-lbl">ecart en projets</div>
-        </div>
-        <div className="kpi action">
-          <div className="kpi-val">{toDo.length + toRetry.length}</div>
-          <div className="kpi-lbl">actions pour rattraper</div>
-        </div>
-      </section>
+          <ul className="board-key">
+            {board.map((g) => (
+              <li key={g.key} className={g.key}>
+                <strong>{g.names.length}</strong> {g.label}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      {prioritized.length > 0 && (
+      {prioritized.length > 0 ? (
         <section className="plan">
-          <div className="plan-header">
-            <h2 className="plan-title">Plan d'action</h2>
-            <p className="plan-sub">
-              Classé par XP — commence par le #1 pour rattraper {them.login} le plus vite possible.
-            </p>
-          </div>
-
-          <div className="prj-cards">
+          <h2>
+            {prioritized.length}{" "}
+            {prioritized.length > 1 ? "projets" : "projet"} à aller chercher
+          </h2>
+          <p className="muted">
+            Plus la card est colorée, plus le projet rapporte d’XP.
+          </p>
+          <ol className="plan-list">
             {prioritized.map((item, i) => {
               const name = item.kind === "todo" ? item.project.project.name : item.project.name;
               const xpGainVal =
@@ -420,96 +485,72 @@ export default async function CompareData({
                       ? item.project.xpGain
                       : null;
               return (
-                <div
+                <li
                   key={item.kind === "todo" ? item.project.id : item.project.projectId}
-                  className="prj-card prj-card-priority"
+                  className="tile"
+                  style={
+                    {
+                      "--i": Math.min(i, 12),
+                      "--w": `${Math.round((item.impact / maxImpact) * 100)}%`,
+                    } as React.CSSProperties
+                  }
                 >
-                  <div className="prj-priority-num">#{i + 1}</div>
-                  <div className="prj-card-body">
-                    <div className="prj-card-top">
-                      <span className={`plan-tag ${item.kind === "todo" ? "todo" : "retry"}`}>
-                        {item.kind === "todo" ? "À RENDRE" : "À RETRY"}
-                      </span>
-                    </div>
-                    <div className="prj-card-name">{name}</div>
-                    <div className="prj-data-row">
-                      <span className="prj-marks-flow">
-                        {item.kind === "todo" ? (
-                          <>
-                            <span className="prj-card-hint">{them.login}</span>
-                            <MarkChip mark={item.project.final_mark} />
-                          </>
-                        ) : (
-                          <>
-                            <MarkChip mark={item.project.myMark} />
-                            <span className="prj-arrow">→</span>
-                            <MarkChip mark={item.project.theirMark} />
-                            <span className="prj-delta">+{item.project.diff} pts</span>
-                          </>
-                        )}
-                      </span>
-                      {xpGainVal != null && (
-                        <span className="prj-xp-badge">+{fmtXP(xpGainVal)} XP</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                  <span className="plan-how">
+                    {item.kind === "todo" ? "à rendre" : "à refaire"}
+                  </span>
+                  <span className="plan-name">{name}</span>
+                  {xpGainVal != null && (
+                    <span className="plan-xp">
+                      +{fmtXP(xpGainVal)} <small>XP</small>
+                    </span>
+                  )}
+                  <Versus
+                    mine={
+                      item.kind === "todo" ? undefined : item.project.myMark
+                    }
+                    theirs={
+                      item.kind === "todo"
+                        ? item.project.final_mark
+                        : item.project.theirMark
+                    }
+                    login={them.login}
+                  />
+                </li>
               );
             })}
-          </div>
+          </ol>
+        </section>
+      ) : (
+        <section className="plan">
+          <h2>Rien à rattraper</h2>
+          <p className="muted">
+            Tu as validé tous les projets de {them.login}, avec des notes au
+            moins aussi bonnes.
+          </p>
         </section>
       )}
 
-      {(youAhead.length > 0 || onlyYou.length > 0) && (
-        <section className="brag">
-          <h2 className="brag-title">Ce que tu as en plus</h2>
-          <div className="brag-cols">
-            {youAhead.length > 0 && (
-              <div className="brag-col">
-                <div className="brag-head">
-                  <span className="plan-tag win">TU DOMINES</span>
-                  <span className="plan-count">{youAhead.length}</span>
-                </div>
-                <div className="brag-list">
-                  {youAhead.map((p) => (
-                    <div key={p.projectId} className="brag-row">
-                      <span className="brag-name">{p.name}</span>
-                      <span className="brag-marks">
-                        <MarkChip mark={p.myMark} />
-                        <span className="prj-delta pos">+{-p.diff}</span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            {onlyYou.length > 0 && (
-              <div className="brag-col">
-                <div className="brag-head">
-                  <span className="plan-tag solo">TOI SEUL</span>
-                  <span className="plan-count">{onlyYou.length}</span>
-                </div>
-                <div className="brag-list">
-                  {onlyYou.map((p) => (
-                    <div key={p.id} className="brag-row">
-                      <span className="brag-name">{p.project.name}</span>
-                      <span className="brag-marks">
-                        <MarkChip mark={p.final_mark} />
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      {toDo.length === 0 && toRetry.length === 0 && (
-        <section className="empty-state">
-          <div className="empty-badge">🏆</div>
-          <h2>Tu es au niveau ou devant {them.login}</h2>
-          <p className="muted">Aucun projet a rattraper. Continue comme ca.</p>
+      {myWins > 0 && (
+        <section className="plan lead">
+          <h2>
+            {myWins} {myWins > 1 ? "projets" : "projet"} où tu es devant
+          </h2>
+          <ul className="plan-list">
+            {youAhead.map((p) => (
+              <li key={p.projectId} className="tile">
+                <span className="plan-how">+{-p.diff} {pl("point", -p.diff)}</span>
+                <span className="plan-name">{p.name}</span>
+                <Versus mine={p.myMark} theirs={p.theirMark} login={them.login} />
+              </li>
+            ))}
+            {onlyYou.map((p) => (
+              <li key={p.id} className="tile">
+                <span className="plan-how">validé par toi seul</span>
+                <span className="plan-name">{p.project.name}</span>
+                <Versus mine={p.final_mark} login={them.login} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </>
