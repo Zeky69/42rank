@@ -9,14 +9,26 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Le SSH du serveur n'est pas ouvert sur Internet : le runner rejoint le
+      # réseau Tailscale le temps du déploiement (appareil éphémère, tag:ci).
+      - name: Join the Tailscale network
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: ${{ secrets.TAILSCALE_HOST }}
+
       - name: Deploy using SSH
         uses: appleboy/ssh-action@master
         with:
-          host: ${{ secrets.SERVER_HOST }}
+          host: ${{ secrets.TAILSCALE_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SSH_PORT }}
+          port: 22
           script: |
+            # Un build raté ne doit pas redémarrer le site.
+            set -e
             cd ~/Documents/42rank/
             git fetch origin master
             git reset --hard origin/master
