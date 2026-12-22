@@ -111,31 +111,6 @@ function fullName(cu: CursusUserRow) {
   return cu.user.usual_full_name ?? cu.user.displayname ?? cu.user.login;
 }
 
-// Toute la card est cliquable : elle ouvre le duel, ou ton profil
-// 42 si c'est toi.
-function MainLink({
-  cu,
-  isMe,
-  compareHref,
-}: {
-  cu: CursusUserRow;
-  isMe: boolean;
-  compareHref: string;
-}) {
-  return isMe ? (
-    <ProfileLink login={cu.user.login} className="cover-link" />
-  ) : (
-    <Link
-      href={compareHref}
-      prefetch={false}
-      className="cover-link"
-      title={`Te comparer à ${cu.user.login}`}
-    >
-      {cu.user.login}
-    </Link>
-  );
-}
-
 // Niveau atteint et avancée vers le suivant, comme la barre de l'intra 42.
 function LevelBar({ level }: { level: number }) {
   const [int, pct] = splitLevel(level);
@@ -174,20 +149,31 @@ function Card({
       className={`card${top ? ` top top-${rank}` : ""}${isMe ? " is-me" : ""}`}
       style={{ "--i": Math.min(index, 16) } as React.CSSProperties}
     >
+      {/* Le fond de la card ouvre le duel ; la photo et le nom passent devant. */}
+      {!isMe && (
+        <Link
+          href={compareHref}
+          prefetch={false}
+          className="cover-link"
+          aria-label={`Te comparer à ${cu.user.login}`}
+          title={`Te comparer à ${cu.user.login}`}
+        />
+      )}
       <span className="card-rank">{rank}</span>
       <div className="card-photo">
         <ClickableAvatar
           src={
             top ? (cu.user.image?.versions?.large ?? pickAvatar(cu)) : pickAvatar(cu)
           }
+          large={cu.user.image?.versions?.large ?? cu.user.image?.link ?? null}
           alt={cu.user.login}
           login={cu.user.login}
+          fullName={fullName(cu)}
           className="card-img"
-          zoom={false}
         />
       </div>
       <div className="card-who">
-        <MainLink cu={cu} isMe={isMe} compareHref={compareHref} />
+        <ProfileLink login={cu.user.login} className="card-login" />
         <span className="card-name">{fullName(cu)}</span>
       </div>
       <div className="card-meta">

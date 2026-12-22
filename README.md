@@ -153,8 +153,9 @@ Page protégée (redirige vers `/` sans session). Elle affiche le classement des
   promo (une barre par étudiant, la tienne en bleu).
 - **Cards** : une card par étudiant, le top 3 en couleur et un peu plus grand.
   Rang, photo, barre d'avancée vers le niveau suivant (`LevelBar`),
-  login, nom, poste, eval points, wallet, blackhole. Toute la card est cliquable
-  et ouvre le duel (ou ton profil intra si c'est toi). La tienne est bleue.
+  login, nom, poste, eval points, wallet, blackhole. Un clic sur la photo
+  l'agrandit, sur le login ouvre le profil intra, ailleurs ouvre le duel. La
+  tienne est bleue.
 - **Rappel de ta place** (`MeDock`) : pastille flottante qui ramène à ta card,
   visible seulement quand celle-ci est hors écran.
 - **Pagination** : « Rangs précédents » / « Rangs suivants », affichés seulement
