@@ -444,6 +444,11 @@ n'est visible que sur `profile.intra.42.fr/oauth/applications/<id>`.
 4. Si le next secret n'est pas encore accepté par 42, il est rangé en
    `SECRET_NEXT`. Le callback OAuth essaie `SECRET` puis `SECRET_NEXT`, et le
    passage suivant le promeut en `SECRET`.
+5. Avant l'expiration, 42 accepte **les deux** secrets avec la même date
+   d'expiration. Si `SECRET` est déjà le « Next secret », il n'y touche plus
+   (sinon il reviendrait à l'ancien).
+6. Si 42 refuse un secret **pendant une requête** (connexion ou token de l'app),
+   la rotation part tout de suite, au plus une fois par heure.
 
 Ça ne tourne **qu'en production** (`next start`, via
 [instrumentation.ts](instrumentation.ts)), jamais en `next dev`.
@@ -460,7 +465,7 @@ Cela écrit `FT_INTRA_LOGIN` / `FT_INTRA_PASSWORD`. Variables optionnelles :
 ```env
 FT_APP_ID=73780                  # id de l'app dans l'URL intra
 SECRET_ROTATION_LEAD_HOURS=48    # délai avant expiration pour lancer la rotation
-SECRET_ROTATION=off              # désactive le planificateur
+SECRET_ROTATION=off              # désactive la rotation automatique
 ```
 
 Tester sur le serveur (connexion + lecture de la page, sans rien écrire) :
@@ -471,6 +476,8 @@ npm run rotate-secret -- --dry-run
 
 Les logs sont préfixés `[secret-rotation]` dans `pm2 logs 42rank`. La 2FA
 n'est pas gérée : si elle est activée sur le compte, la connexion échouera.
+
+Tests de la rotation (API 42 et intra simulées) : `npm test`.
 
 ---
 

@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
   // Un invalid_client ne consomme pas le code OAuth, on peut donc reessayer.
   const secrets = await getClientSecrets();
   let token: TokenResponse = { error: "no_client_secret" };
-  for (const [i, secret] of secrets.entries()) {
+  for (const secret of secrets) {
     const tokenRes = await fetch("https://api.intra.42.fr/oauth/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -40,12 +40,9 @@ export async function GET(req: NextRequest) {
       }),
     });
     token = (await tokenRes.json()) as TokenResponse;
-    if (token.error !== "invalid_client") {
-      if (i > 0 && token.access_token && process.env.NODE_ENV === "production") {
-        triggerSecretRotation();
-      }
-      break;
-    }
+    if (token.error !== "invalid_client") break;
+    // Ce secret est mort : on lance la rotation, meme si le suivant marche.
+    triggerSecretRotation();
   }
 
   if (!token.access_token) {

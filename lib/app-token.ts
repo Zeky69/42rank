@@ -1,4 +1,4 @@
-import { getClientSecrets } from "@/lib/secret-rotation.mjs";
+import { getClientSecrets, triggerSecretRotation } from "@/lib/secret-rotation.mjs";
 
 // Token "application" (grant client_credentials, scope public).
 //
@@ -45,6 +45,7 @@ async function requestAppToken(): Promise<string> {
     }
     lastError = body.error ?? `HTTP ${res.status}`;
     if (body.error !== "invalid_client") break;
+    triggerSecretRotation();
   }
   throw new Error(`42 app token: ${lastError}`);
 }
