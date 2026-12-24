@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="42 Rank">
+  <!-- La carte bleue (toi) passe devant la carte corail (ton rival) -->
+  <rect x="48" y="150" width="416" height="362" rx="104" fill="#ff8560"/>
+  <rect width="512" height="428" rx="120" fill="#3557ff"/>
+  <g fill="none" stroke="#fff" stroke-width="54" stroke-linecap="round" stroke-linejoin="round" transform="translate(56 79) scale(1.04)">
+    <path d="M121 240V25L19 170H164"/>
+    <path d="M230 82C230 47 257 25 293 25C330 25 354 48 354 81C354 108 340 126 317 146L230 224H360"/>
+  </g>
+</svg>
