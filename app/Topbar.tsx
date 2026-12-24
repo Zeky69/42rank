@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { useTexts } from "./LangProvider";
+import LangPicker from "./LangPicker";
 import ThemeToggle from "./ThemeToggle";
 
 export default function Topbar({
@@ -8,11 +12,12 @@ export default function Topbar({
   login?: string;
   backHref?: string;
 }) {
+  const t = useTexts();
   return (
     <div className="topbar">
       {backHref ? (
         <Link href={backHref} className="quiet">
-          ← Classement
+          {t.back}
         </Link>
       ) : (
         <span className="wordmark">42 Rank</span>
@@ -22,10 +27,11 @@ export default function Topbar({
           <>
             {login}
             <a href="/api/auth/logout" className="quiet">
-              Quitter
+              {t.quit}
             </a>
           </>
         )}
+        <LangPicker />
         <ThemeToggle />
       </span>
     </div>

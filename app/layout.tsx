@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Host_Grotesk } from "next/font/google";
+import { textsOf } from "@/lib/i18n";
+import { getLang, getTexts } from "@/lib/i18n/server";
+import LangProvider from "./LangProvider";
 import "./globals.css";
 
 const grotesk = Host_Grotesk({
@@ -8,10 +11,10 @@ const grotesk = Host_Grotesk({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "42 Rank",
-  description: "Classement des étudiants 42 par campus et année de piscine",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTexts();
+  return { title: "42 Rank", description: t.description };
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -28,18 +31,19 @@ function set(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}
 document.documentElement.dataset.theme=t==="dark"||t==="light"?t:q.matches?"dark":"light"}
 set();q.addEventListener("change",set)})()`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const lang = await getLang();
   return (
-    <html lang="fr" className={grotesk.variable} suppressHydrationWarning>
+    <html lang={textsOf(lang).locale} className={grotesk.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
-        {children}
+        <LangProvider lang={lang}>{children}</LangProvider>
       </body>
     </html>
   );

@@ -1,6 +1,8 @@
 // Avatars de secours générés à partir du login (toujours le même pour un login donné),
 // utilisés quand le CDN de 42 refuse la photo de profil.
 
+import type { Dict } from "@/lib/i18n";
+
 type Rng = () => number;
 
 function seedFrom(str: string): number {
@@ -33,8 +35,10 @@ const SKINS = ["#f5d0a9", "#e0ac69", "#c68642", "#8d5524", "#ffdbac", "#9be37a"]
 type Eyes = "dots" | "tired" | "dead" | "happy" | "shades";
 type Mouth = "smile" | "flat" | "o" | "wavy" | "grin";
 
+type Kind = keyof Dict["avatars"];
+
 type Accessory = {
-  title: string;
+  kind: Kind; // son titre, dans chaque langue, est dans lib/i18n
   eyes?: Eyes;
   mouth?: Mouth;
   draw: (skin: string) => string;
@@ -42,7 +46,7 @@ type Accessory = {
 
 const ACCESSORIES: Accessory[] = [
   {
-    title: "Rescapé de la Piscine",
+    kind: "pool",
     draw: () =>
       `<rect x="26" y="46" width="48" height="6" rx="3" fill="#111"/>` +
       `<circle cx="39" cy="50" r="8" fill="#7dd3fc" stroke="#111" stroke-width="3"/>` +
@@ -51,13 +55,13 @@ const ACCESSORIES: Accessory[] = [
     eyes: "dots",
   },
   {
-    title: "Fan inconditionnel de 42",
+    kind: "fan",
     draw: () =>
       `<rect x="22" y="30" width="56" height="11" rx="4" fill="#111"/>` +
       `<text x="50" y="39.5" font-family="monospace" font-weight="700" font-size="10" fill="#00babc" text-anchor="middle">42</text>`,
   },
   {
-    title: "Carbure au café de la cafet'",
+    kind: "coffee",
     eyes: "tired",
     draw: () =>
       `<rect x="68" y="70" width="16" height="18" rx="2" fill="#fff" stroke="#111" stroke-width="2"/>` +
@@ -66,7 +70,7 @@ const ACCESSORIES: Accessory[] = [
       `<path d="M72 66 q2 -3 0 -6 M78 66 q2 -3 0 -6" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/>`,
   },
   {
-    title: "Victime de la Moulinette",
+    kind: "moulinette",
     eyes: "dead",
     mouth: "wavy",
     draw: () =>
@@ -74,14 +78,14 @@ const ACCESSORIES: Accessory[] = [
       `<text x="75" y="24" font-family="monospace" font-weight="700" font-size="11" fill="#fff" text-anchor="middle">-42</text>`,
   },
   {
-    title: "Blackhole dans 3 jours",
+    kind: "blackhole",
     mouth: "o",
     draw: () =>
       `<ellipse cx="50" cy="14" rx="20" ry="6" fill="none" stroke="#f97316" stroke-width="2.5"/>` +
       `<circle cx="50" cy="14" r="8" fill="#000"/>`,
   },
   {
-    title: "Segmentation fault (core dumped)",
+    kind: "segfault",
     eyes: "dead",
     mouth: "flat",
     draw: () =>
@@ -89,7 +93,7 @@ const ACCESSORIES: Accessory[] = [
       `<path d="M22 22 l4 4 M26 22 l-4 4" stroke="#fff" stroke-width="2"/>`,
   },
   {
-    title: "Ennemi juré de la Norminette",
+    kind: "norm",
     mouth: "grin",
     draw: () =>
       `<rect x="6" y="66" width="30" height="20" rx="3" fill="#fff" stroke="#111" stroke-width="2"/>` +
@@ -97,7 +101,7 @@ const ACCESSORIES: Accessory[] = [
       `<text x="21" y="83" font-family="monospace" font-weight="700" font-size="7" fill="#ef4444" text-anchor="middle">KO</text>`,
   },
   {
-    title: "Habitué du Bocal",
+    kind: "bocal",
     eyes: "shades",
     mouth: "smile",
     draw: () =>
@@ -106,7 +110,7 @@ const ACCESSORIES: Accessory[] = [
       `<text x="50" y="30" font-family="monospace" font-weight="700" font-size="9" fill="#00babc" text-anchor="middle">42</text>`,
   },
   {
-    title: "Push à 4h du mat'",
+    kind: "night",
     eyes: "tired",
     mouth: "flat",
     draw: () =>
@@ -114,7 +118,7 @@ const ACCESSORIES: Accessory[] = [
       `<text x="80" y="18" font-family="sans-serif" font-weight="700" font-size="13" fill="#fff">Z</text>`,
   },
   {
-    title: "Debug au canard en plastique",
+    kind: "duck",
     eyes: "happy",
     draw: () =>
       `<ellipse cx="78" cy="82" rx="11" ry="7" fill="#facc15"/>` +
@@ -123,7 +127,7 @@ const ACCESSORIES: Accessory[] = [
       `<circle cx="81" cy="70" r="1.2" fill="#111"/>`,
   },
   {
-    title: "Correcteur sans pitié",
+    kind: "grader",
     eyes: "shades",
     mouth: "flat",
     draw: () =>
@@ -132,7 +136,7 @@ const ACCESSORIES: Accessory[] = [
       `<text x="77" y="64" font-family="sans-serif" font-weight="700" font-size="9" fill="#ef4444" text-anchor="middle">0</text>`,
   },
   {
-    title: "Freeze activé",
+    kind: "freeze",
     mouth: "o",
     draw: () =>
       `<path d="M14 18 v16 M6 26 h16 M8.5 20.5 l11 11 M19.5 20.5 l-11 11" stroke="#e0f2fe" stroke-width="2.5" stroke-linecap="round"/>` +
@@ -180,9 +184,9 @@ function drawMouth(mouth: Mouth): string {
   }
 }
 
-const cache = new Map<string, { src: string; title: string }>();
+const cache = new Map<string, { src: string; kind: Kind }>();
 
-export function funnyAvatar(login: string): { src: string; title: string } {
+export function funnyAvatar(login: string): { src: string; kind: Kind } {
   const hit = cache.get(login);
   if (hit) return hit;
 
@@ -207,7 +211,7 @@ export function funnyAvatar(login: string): { src: string; title: string } {
 
   const result = {
     src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
-    title: acc.title,
+    kind: acc.kind,
   };
   cache.set(login, result);
   return result;

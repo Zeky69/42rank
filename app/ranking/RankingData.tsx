@@ -6,6 +6,8 @@ import MeDock from "./MeDock";
 import ProfileLink from "../ProfileLink";
 import { splitLevel } from "@/lib/level";
 import { isHidden } from "@/lib/hidden-users";
+import { percent, type Dict } from "@/lib/i18n";
+import { getTexts } from "@/lib/i18n/server";
 
 const PAGE_SIZE = 100;
 
@@ -105,12 +107,12 @@ function fullName(cu: CursusUserRow) {
 }
 
 // Niveau atteint et avancée vers le suivant, comme la barre de l'intra 42.
-function LevelBar({ level }: { level: number }) {
+function LevelBar({ level, t }: { level: number; t: Dict }) {
   const [int, pct] = splitLevel(level);
   return (
     <div className="xp">
-      <span>Niveau {int}</span>
-      <span>{Number(pct)} %</span>
+      <span>{t.ranking.level(int)}</span>
+      <span>{percent(t, Number(pct) / 100)}</span>
       <div
         className="xp-bar"
         style={{ "--p": Number(pct) / 100 } as React.CSSProperties}
@@ -127,6 +129,7 @@ function Card({
   index,
   isMe,
   compareHref,
+  t,
 }: {
   cu: CursusUserRow;
   rank: number;
@@ -134,6 +137,7 @@ function Card({
   index: number;
   isMe: boolean;
   compareHref: string;
+  t: Dict;
 }) {
   return (
     <li
@@ -147,8 +151,8 @@ function Card({
           href={compareHref}
           prefetch={false}
           className="cover-link"
-          aria-label={`Te comparer à ${cu.user.login}`}
-          title={`Te comparer à ${cu.user.login}`}
+          aria-label={t.ranking.compare(cu.user.login)}
+          title={t.ranking.compare(cu.user.login)}
         />
       )}
       <span className="card-rank">{rank}</span>
@@ -175,12 +179,12 @@ function Card({
             {cu.user.location}
           </span>
         ) : (
-          <span>hors ligne</span>
+          <span>{t.ranking.offline}</span>
         )}
-        <span>{cu.user.correction_point} pts</span>
+        <span>{t.ranking.points(cu.user.correction_point)}</span>
         <span>{cu.user.wallet} ₳</span>
       </div>
-      <LevelBar level={cu.level} />
+      <LevelBar level={cu.level} t={t} />
     </li>
   );
 }
@@ -204,6 +208,7 @@ export default async function RankingData({
   cursusId,
   page,
 }: Props) {
+  const t = await getTexts();
   const currentPage = Math.max(1, page);
   let rows: CursusUserRow[] = [];
   let rawCount = 0;
@@ -267,8 +272,8 @@ export default async function RankingData({
   if (error) {
     return (
       <div className="notice" role="alert">
-        <h2>Le classement n’a pas pu être chargé</h2>
-        <p>L’API 42 n’a pas répondu comme prévu. Recharge la page dans un instant.</p>
+        <h2>{t.ranking.failed}</h2>
+        <p>{t.apiDown}</p>
         <pre>{error}</pre>
       </div>
     );
@@ -278,8 +283,8 @@ export default async function RankingData({
     <>
       {rows.length === 0 && (
         <div className="notice">
-          <h2>Personne dans ce classement</h2>
-          <p>Change de campus, de cursus ou d’année dans le titre ci-dessus.</p>
+          <h2>{t.ranking.empty}</h2>
+          <p>{t.ranking.emptyHint}</p>
         </div>
       )}
 
@@ -294,6 +299,7 @@ export default async function RankingData({
               index={i}
               isMe={i === myIndex}
               compareHref={buildCompareHref(cu.user.login)}
+              t={t}
             />
           ))}
         </ol>
@@ -309,15 +315,15 @@ export default async function RankingData({
       )}
 
       {(currentPage > 1 || hasNext) && (
-        <nav className="pager" aria-label="Pages du classement">
+        <nav className="pager" aria-label={t.ranking.pages}>
           {currentPage > 1 && (
             <Link href={buildPageHref(currentPage - 1)} className="quiet">
-              ← Rangs précédents
+              {t.ranking.previous}
             </Link>
           )}
           {hasNext && (
             <Link href={buildPageHref(currentPage + 1)} className="pager-next">
-              Rangs suivants →
+              {t.ranking.next}
             </Link>
           )}
         </nav>

@@ -94,6 +94,8 @@ main.shell { padding-bottom: 120px; }
 .quiet { padding-block: 8px; color: var(--soft); font-weight: 450; transition: color 0.2s; }
 .quiet:hover { color: var(--ink); }
 
+.lang-picker { cursor: pointer; border-radius: 8px; }
+.lang-picker:hover { color: var(--ink); }
 .theme-toggle { display: grid; place-items: center; align-self: center; width: 40px; height: 40px; margin: -10px -10px -10px -8px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--soft); cursor: pointer; transition: color 0.2s, transform 0.6s var(--spring); }
 .theme-toggle:hover { color: var(--ink); }
 [data-theme="dark"] .theme-toggle { transform: rotate(180deg); }

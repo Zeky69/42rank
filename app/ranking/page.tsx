@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getDataToken } from "@/lib/app-token";
 import { recordActivity } from "@/lib/stats";
+import { getTexts } from "@/lib/i18n/server";
 import RankingData from "./RankingData";
 import RankingSkeleton from "./RankingSkeleton";
 import FiltersSkeleton from "./FiltersSkeleton";
@@ -36,6 +37,7 @@ export default async function RankingPage({
   const session = await getSession();
   if (!session.accessToken) redirect("/");
 
+  const t = await getTexts();
   const { login, userId, campusId, campusName, poolYear, cursusId } = session;
   // Token de l'app : le token utilisateur ne voit plus que son propre campus.
   const accessToken = await getDataToken(session.accessToken);
@@ -45,12 +47,13 @@ export default async function RankingPage({
     return (
       <main className="shell">
         <Topbar login={login} />
-        <h1 className="sentence">Ton profil 42 est incomplet</h1>
+        <h1 className="sentence">{t.ranking.incomplete}</h1>
         <p className="muted">
-          Il manque une information pour te classer : campus{" "}
-          {campusId ?? "inconnu"}, année de piscine {poolYear ?? "inconnue"},
-          cursus {cursusId ?? "inconnu"}. Quitte puis reconnecte-toi pour
-          réessayer.
+          {t.ranking.missing(
+            String(campusId ?? t.ranking.unknown),
+            poolYear ?? t.ranking.unknown,
+            String(cursusId ?? t.ranking.unknown),
+          )}
         </p>
       </main>
     );
@@ -107,7 +110,7 @@ export default async function RankingPage({
         />
       </Suspense>
 
-      <section className="standing" aria-label="Ta position">
+      <section className="standing" aria-label={t.ranking.position}>
         <Suspense
           key={`promo-${isGlobal ? "all" : selectedCampusId}-${selectedCursusId}-${selectedPoolYear}-${selectedPoolMonth}`}
           fallback={<StandingSkeleton />}
@@ -128,7 +131,7 @@ export default async function RankingPage({
             fallback={
               <div className="tile fig fig-world is-loading">
                 <span className="fig-val">…</span>
-                <span className="fig-lbl">dans le monde</span>
+                <span className="fig-lbl">{t.ranking.world}</span>
               </div>
             }
           >

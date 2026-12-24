@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { countryFlag } from "@/lib/country-flags";
+import { countryFlag, countryName } from "@/lib/country-flags";
+import { useTexts } from "../LangProvider";
 
 type Campus = { id: number; name: string; country?: string };
 
@@ -26,6 +27,7 @@ export default function CampusPicker({
   disabled,
   onSelect,
 }: Props) {
+  const t = useTexts();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -34,13 +36,16 @@ export default function CampusPicker({
 
   const isGlobal = currentCampus === "all";
   const currentLabel = isGlobal
-    ? "tous les campus"
+    ? t.filters.allInline
     : (campuses.find((c) => String(c.id) === currentCampus)?.name ??
-      "Choisir un campus");
+      t.filters.pick);
 
   const { rows, options } = useMemo(() => {
     const q = query.trim().toLowerCase();
     const match = (s: string) => s.toLowerCase().includes(q);
+    // Un pays se cherche dans la langue de la page ou en anglais.
+    const matchCountry = (country = "") =>
+      match(country) || match(countryName(country, t.locale));
 
     const rows: Row[] = [];
     const options: Item[] = [];
@@ -50,28 +55,28 @@ export default function CampusPicker({
     };
 
     // Épinglés en haut, hors regroupement par pays.
-    if (q === "" || match("global tous les campus") || match("monde")) {
-      pushOption({ value: "all", label: "Tous les campus" });
+    if (q === "" || match(t.filters.allSearch)) {
+      pushOption({ value: "all", label: t.filters.all });
     }
     const my = campuses.find((c) => c.id === myCampusId);
-    if (my && (match(my.name) || match(my.country ?? ""))) {
-      pushOption({ value: String(my.id), label: my.name, tag: "le tien" });
+    if (my && (match(my.name) || matchCountry(my.country))) {
+      pushOption({ value: String(my.id), label: my.name, tag: t.filters.mine });
     }
 
     // Reste groupé par pays (ordre alphabétique).
     const rest = campuses.filter(
       (c) =>
-        c.id !== myCampusId && (match(c.name) || match(c.country ?? "")),
+        c.id !== myCampusId && (match(c.name) || matchCountry(c.country)),
     );
     const byCountry = new Map<string, Campus[]>();
     for (const c of rest) {
-      const key = c.country?.trim() || "Autre";
+      const key = c.country?.trim() || t.filters.other;
       const arr = byCountry.get(key);
       if (arr) arr.push(c);
       else byCountry.set(key, [c]);
     }
     const countries = [...byCountry.keys()].sort((a, b) =>
-      a.localeCompare(b, "fr"),
+      countryName(a, t.locale).localeCompare(countryName(b, t.locale), t.locale),
     );
     for (const country of countries) {
       rows.push({ kind: "header", label: country });
@@ -80,7 +85,7 @@ export default function CampusPicker({
       }
     }
     return { rows, options };
-  }, [query, campuses, myCampusId]);
+  }, [query, campuses, myCampusId, t]);
 
   // Garde l'option active visible pendant la navigation au clavier.
   useEffect(() => {
@@ -153,15 +158,15 @@ export default function CampusPicker({
             ref={inputRef}
             className="campus-search"
             type="text"
-            placeholder="Ville ou pays"
-            aria-label="Rechercher un campus"
+            placeholder={t.filters.placeholder}
+            aria-label={t.filters.search}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
           />
           <ul className="campus-list" role="listbox">
             {options.length === 0 && (
-              <li className="campus-empty">Aucun campus trouvé</li>
+              <li className="campus-empty">{t.filters.none}</li>
             )}
             {rows.map((row) => {
               if (row.kind === "header") {
@@ -174,7 +179,7 @@ export default function CampusPicker({
                     <span className="campus-flag" aria-hidden>
                       {countryFlag(row.label)}
                     </span>
-                    {row.label}
+                    {countryName(row.label, t.locale)}
                   </li>
                 );
               }

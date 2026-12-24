@@ -1,5 +1,7 @@
 import { ftFetch, Priority, TTL } from "@/lib/ft-api";
 import { isHidden } from "@/lib/hidden-users";
+import { getTexts } from "@/lib/i18n/server";
+import Ordinal from "../Ordinal";
 
 type Row = {
   level: number;
@@ -47,6 +49,7 @@ export default async function GlobalRank({
   poolYear,
   poolMonth,
 }: Props) {
+  const t = await getTexts();
   try {
     const { from, to } = poolYearDateRange(poolYear);
 
@@ -96,15 +99,12 @@ export default async function GlobalRank({
       <div className="tile fig fig-world">
         <span className="fig-val">
           {rank !== null ? (
-            <>
-              {rank.toLocaleString("fr-FR")}
-              <sup>{rank === 1 ? "er" : "e"}</sup>
-            </>
+            <Ordinal n={rank} t={t} />
           ) : (
-            `${(MAX_PAGES * PAGE_SIZE).toLocaleString("fr-FR")}+`
+            `${(MAX_PAGES * PAGE_SIZE).toLocaleString(t.locale)}+`
           )}
         </span>
-        <span className="fig-lbl">dans le monde</span>
+        <span className="fig-lbl">{t.ranking.world}</span>
       </div>
     );
   } catch {

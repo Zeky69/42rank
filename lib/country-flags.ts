@@ -207,6 +207,13 @@ const LOOKUP: Record<string, string> = {};
 for (const [name, iso] of Object.entries(RAW)) LOOKUP[normalize(name)] = iso;
 for (const [name, iso] of Object.entries(ALIASES)) LOOKUP[normalize(name)] = iso;
 
+// Le nom du pays dans la langue de la page ; à défaut, celui de l'API (en anglais).
+export function countryName(country: string, locale: string): string {
+  const iso = LOOKUP[normalize(country)];
+  const name = iso && new Intl.DisplayNames(locale, { type: "region" }).of(iso);
+  return name || country;
+}
+
 export function countryFlag(country?: string): string {
   if (!country) return "🌐";
   const iso = LOOKUP[normalize(country)];

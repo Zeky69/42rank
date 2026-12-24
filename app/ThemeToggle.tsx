@@ -1,9 +1,12 @@
 "use client";
 
 import { flushSync } from "react-dom";
+import { useTexts } from "./LangProvider";
 
 // Bascule clair/sombre : le nouveau thème s'ouvre en cercle depuis le bouton.
 export default function ThemeToggle() {
+  const t = useTexts();
+
   function toggle(e: React.MouseEvent<HTMLButtonElement>) {
     const root = document.documentElement;
     const next = root.dataset.theme === "dark" ? "light" : "dark";
@@ -51,8 +54,8 @@ export default function ThemeToggle() {
       type="button"
       className="theme-toggle"
       onClick={toggle}
-      aria-label="Changer entre mode clair et mode sombre"
-      title="Mode clair ou sombre"
+      aria-label={t.themeLabel}
+      title={t.themeTitle}
     >
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
         <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />

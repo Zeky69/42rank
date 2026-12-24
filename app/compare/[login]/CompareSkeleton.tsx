@@ -1,8 +1,13 @@
+"use client";
+
+import { useTexts } from "../../LangProvider";
+
 export default function CompareSkeleton({
   theirLogin,
 }: {
   theirLogin: string;
 }) {
+  const t = useTexts();
   return (
     <div aria-busy="true">
       <section className="faces">
@@ -11,7 +16,7 @@ export default function CompareSkeleton({
         </div>
         <h1 className="tile gap">
           <span className="big">…</span>
-          <span>Toi contre {theirLogin}</span>
+          <span>{t.duel.versus(theirLogin)}</span>
         </h1>
         <div className="tile count" />
         <div className="tile face them">
@@ -19,7 +24,7 @@ export default function CompareSkeleton({
         </div>
       </section>
       <section className="plan">
-        <h2>Les projets sont en cours de comparaison</h2>
+        <h2>{t.duel.comparing}</h2>
         <ol className="plan-list">
           {Array.from({ length: 6 }, (_, i) => (
             <li key={i} className="tile">

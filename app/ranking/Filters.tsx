@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import CampusPicker from "./CampusPicker";
-import { POOL_MONTHS, isPiscineCursus } from "@/lib/pool-months";
+import Sentence from "./Sentence";
+import { useTexts } from "../LangProvider";
+import { isPiscineCursus, poolMonths } from "@/lib/pool-months";
 
 type Campus = { id: number; name: string; country?: string };
 type Cursus = { id: number; name: string };
@@ -29,6 +31,7 @@ export default function Filters({
   currentPoolMonth,
   myCampusId,
 }: Props) {
+  const t = useTexts();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -50,59 +53,59 @@ export default function Filters({
     });
   }
 
-  const monthLabel =
-    POOL_MONTHS.find((m) => m.value === currentPoolMonth)?.label ??
-    "toutes périodes";
+  const months = poolMonths(t.locale);
+  const month = months.find((m) => m.value === currentPoolMonth);
 
   // Le titre est le filtre : chaque mot souligné ouvre son choix.
   return (
     <h1 className={`sentence${pending ? " pending" : ""}`} aria-busy={pending}>
-      Le classement{" "}
-      <WordSelect
-        label="Cursus"
-        text={currentCursusName || `cursus ${currentCursus}`}
-        value={currentCursus}
-        disabled={pending}
-        onChange={(v) => update("cursus", v)}
-        options={cursuses.map((c) => ({ value: String(c.id), label: c.name }))}
-      />{" "}
-      {currentCampus === "all" ? "sur" : "à"}{" "}
-      {/* La virgule reste collée au nom du campus. */}
-      <span className="keep">
-      <CampusPicker
-        campuses={campuses}
-        currentCampus={currentCampus}
-        myCampusId={myCampusId}
-        disabled={pending}
-        onSelect={(v) => update("campus", v)}
+      <Sentence
+        text={
+          (currentCampus === "all" ? t.filters.sentenceAll : t.filters.sentence) +
+          (showPoolMonth ? ", {month}" : "")
+        }
+        parts={{
+          cursus: (
+            <WordSelect
+              label={t.filters.cursus}
+              text={currentCursusName || `cursus ${currentCursus}`}
+              value={currentCursus}
+              disabled={pending}
+              onChange={(v) => update("cursus", v)}
+              options={cursuses.map((c) => ({ value: String(c.id), label: c.name }))}
+            />
+          ),
+          campus: (
+            <CampusPicker
+              campuses={campuses}
+              currentCampus={currentCampus}
+              myCampusId={myCampusId}
+              disabled={pending}
+              onSelect={(v) => update("campus", v)}
+            />
+          ),
+          year: (
+            <WordSelect
+              label={t.filters.year}
+              text={currentPoolYear}
+              value={currentPoolYear}
+              disabled={pending}
+              onChange={(v) => update("pool", v)}
+              options={poolYears.map((y) => ({ value: y, label: y }))}
+            />
+          ),
+          month: (
+            <WordSelect
+              label={t.filters.period}
+              text={month?.inline ?? t.filters.periodsInline}
+              value={currentPoolMonth}
+              disabled={pending}
+              onChange={(v) => update("month", v)}
+              options={[{ value: "all", label: t.filters.periods }, ...months]}
+            />
+          ),
+        }}
       />
-        ,
-      </span>{" "}
-      piscine{" "}
-      <WordSelect
-        label="Année de piscine"
-        text={currentPoolYear}
-        value={currentPoolYear}
-        disabled={pending}
-        onChange={(v) => update("pool", v)}
-        options={poolYears.map((y) => ({ value: y, label: y }))}
-      />
-      {showPoolMonth && (
-        <>
-          {", "}
-          <WordSelect
-            label="Période de piscine"
-            text={monthLabel.toLowerCase()}
-            value={currentPoolMonth}
-            disabled={pending}
-            onChange={(v) => update("month", v)}
-            options={[
-              { value: "all", label: "Toutes les périodes" },
-              ...POOL_MONTHS,
-            ]}
-          />
-        </>
-      )}
     </h1>
   );
 }

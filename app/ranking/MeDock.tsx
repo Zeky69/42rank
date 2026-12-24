@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import ClickableAvatar from "./ClickableAvatar";
+import { useTexts } from "../LangProvider";
 
 // Rappel flottant de ta place, visible seulement quand ta card ne l'est pas.
 export default function MeDock({
@@ -15,6 +16,7 @@ export default function MeDock({
   level: string;
   src: string | null;
 }) {
+  const t = useTexts();
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function MeDock({
       className={`dock${shown ? " shown" : ""}`}
       tabIndex={shown ? 0 : -1}
       aria-hidden={!shown}
-      title="Aller à ta card"
+      title={t.ranking.toCard}
     >
       <ClickableAvatar
         src={src}

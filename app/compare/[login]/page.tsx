@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getDataToken } from "@/lib/app-token";
 import { isHidden } from "@/lib/hidden-users";
+import { getTexts } from "@/lib/i18n/server";
 import Topbar from "../../Topbar";
 import CompareData from "./CompareData";
 import CompareSkeleton from "./CompareSkeleton";
@@ -29,6 +30,7 @@ export default async function ComparePage({
   const session = await getSession();
   if (!session.accessToken) redirect("/");
 
+  const t = await getTexts();
   const { login: myLogin, userId, cursusId } = session;
   // Token de l'app : le token utilisateur ne voit plus que son propre campus.
   const accessToken = await getDataToken(session.accessToken);
@@ -47,10 +49,11 @@ export default async function ComparePage({
     return (
       <main className="shell">
         <Topbar login={myLogin} backHref={backHref} />
-        <h1 className="sentence">Il faut être deux pour un duel</h1>
+        <h1 className="sentence">{t.duel.self}</h1>
         <p className="muted">
-          C’est toi ! <Link href={backHref}>Choisis quelqu’un d’autre</Link>{" "}
-          dans le classement.
+          {t.duel.selfBefore}
+          <Link href={backHref}>{t.duel.pickOther}</Link>
+          {t.duel.pickAfter}
         </p>
       </main>
     );
@@ -62,10 +65,10 @@ export default async function ComparePage({
     return (
       <main className="shell">
         <Topbar login={myLogin} backHref={backHref} />
-        <h1 className="sentence">Ce profil est introuvable</h1>
+        <h1 className="sentence">{t.duel.notFound}</h1>
         <p className="muted">
-          <Link href={backHref}>Choisis quelqu’un d’autre</Link> dans le
-          classement.
+          <Link href={backHref}>{t.duel.pickOther}</Link>
+          {t.duel.pickAfter}
         </p>
       </main>
     );

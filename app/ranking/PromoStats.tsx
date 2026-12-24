@@ -1,5 +1,8 @@
 import { ftFetch, Priority, TTL } from "@/lib/ft-api";
 import { isHidden } from "@/lib/hidden-users";
+import { percent } from "@/lib/i18n";
+import { getTexts } from "@/lib/i18n/server";
+import Ordinal from "../Ordinal";
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 25; // garde-fou : 2500 étudiants max scannés pour les stats
@@ -93,6 +96,7 @@ export default async function PromoStats({
   poolMonth,
   cursusId,
 }: Props) {
+  const t = await getTexts();
   let promo: { login: string; level: number }[];
   try {
     promo = await fetchPromo(campusId, poolYear, poolMonth, cursusId, accessToken);
@@ -131,19 +135,19 @@ export default async function PromoStats({
       {myRank !== null && (
         <div className="tile fig fig-place">
           <span className="fig-val">
-            {myRank.toLocaleString("fr-FR")}
-            <sup>{myRank === 1 ? "er" : "e"}</sup>
+            <Ordinal n={myRank} t={t} />
           </span>
           <span className="fig-lbl">
-            sur {n.toLocaleString("fr-FR")}
-            {campusId === null ? " dans le monde" : ""}
+            {(campusId === null ? t.ranking.outOfWorld : t.ranking.outOf)(
+              n.toLocaleString(t.locale),
+            )}
           </span>
         </div>
       )}
       {myPercentile !== null && (
         <div className="tile fig fig-top">
-          <span className="fig-val">top {myPercentile} %</span>
-          <span className="fig-lbl">de la promo</span>
+          <span className="fig-val">{t.ranking.top(percent(t, myPercentile / 100))}</span>
+          <span className="fig-lbl">{t.ranking.ofYear}</span>
         </div>
       )}
 
@@ -163,8 +167,7 @@ export default async function PromoStats({
           ))}
         </div>
         <figcaption>
-          Le niveau de toute la promo, du premier au dernier. Médiane {med.toFixed(2)}, moyenne{" "}
-          {mean.toFixed(2)}, écart-type {stddev.toFixed(2)}.
+          {t.ranking.profile(med.toFixed(2), mean.toFixed(2), stddev.toFixed(2))}
         </figcaption>
       </figure>
     </>

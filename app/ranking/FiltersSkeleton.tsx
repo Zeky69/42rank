@@ -1,3 +1,8 @@
+"use client";
+
+import { useTexts } from "../LangProvider";
+import Sentence from "./Sentence";
+
 type Props = {
   isGlobal?: boolean;
   campusName?: string;
@@ -11,22 +16,23 @@ export default function FiltersSkeleton({
   campusName,
   poolYear,
 }: Props) {
-  const place = isGlobal ? "tous les campus" : campusName;
+  const t = useTexts();
+  const word = (text: string | undefined, width: string) =>
+    text ? (
+      <span className="word">{text}</span>
+    ) : (
+      <span className="skel skel-word" style={{ width }} />
+    );
   return (
     <h1 className="sentence" aria-busy="true">
-      Le classement <span className="skel skel-word" style={{ width: "4.6em" }} />{" "}
-      {isGlobal ? "sur" : "à"}{" "}
-      {place ? (
-        <span className="word">{place}</span>
-      ) : (
-        <span className="skel skel-word" style={{ width: "4em" }} />
-      )}
-      , piscine{" "}
-      {poolYear ? (
-        <span className="word">{poolYear}</span>
-      ) : (
-        <span className="skel skel-word" style={{ width: "2.4em" }} />
-      )}
+      <Sentence
+        text={isGlobal ? t.filters.sentenceAll : t.filters.sentence}
+        parts={{
+          cursus: word(undefined, "4.6em"),
+          campus: word(isGlobal ? t.filters.allInline : campusName, "4em"),
+          year: word(poolYear, "2.4em"),
+        }}
+      />
     </h1>
   );
 }

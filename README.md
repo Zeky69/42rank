@@ -2,12 +2,15 @@
 
 # 42 Rank
 
+**Français** · [English](README.en.md)
+
 Site de classement entre étudiants 42, par campus et année de piscine, avec
 **duel projet par projet** pour savoir exactement quoi rattraper pour dépasser
 un rival, et **graphique de progression** du niveau dans le temps.
 
 Connexion en un clic via OAuth 42 (aucun mot de passe, aucune inscription).
-Toutes les données viennent en direct de l'API 42 v2.
+Toutes les données viennent en direct de l'API 42 v2. Le site existe en français,
+anglais, espagnol, portugais, allemand, italien et turc.
 
 ---
 
@@ -26,6 +29,7 @@ Toutes les données viennent en direct de l'API 42 v2.
   - [Graphique de progression](#7-graphique-de-progression)
   - [Photo en plein écran](#8-photo-en-plein-écran-clickableavatar)
   - [Statistiques de fréquentation](#9-statistiques-de-fréquentation)
+  - [Langues](#10-langues)
 - [Description de chaque fichier](#description-de-chaque-fichier)
 - [API 42 — fetch, cache & rate limit](#api-42--fetch-cache--rate-limit)
 - [Le calcul du niveau et des XP](#le-calcul-du-niveau-et-des-xp)
@@ -38,7 +42,7 @@ Toutes les données viennent en direct de l'API 42 v2.
 
 | Élément | Choix |
 |---|---|
-| Framework | **Next.js 14** (App Router, React Server Components) |
+| Framework | **Next.js 16** (App Router, React Server Components) |
 | Langage | **TypeScript** (mode strict) |
 | Session / Auth | **iron-session** (cookie chiffré) + OAuth 42 `authorization_code` |
 | Graphiques | **Recharts** |
@@ -55,7 +59,7 @@ XP (voir plus bas).
 
 ## Installation locale
 
-Prérequis : **Node ≥ 18.17** (`nvm use default` si besoin).
+Prérequis : **Node ≥ 20.9** (`nvm use default` si besoin).
 
 ```bash
 npm install
@@ -267,19 +271,36 @@ Le `ProfileLink` ([app/ProfileLink.tsx](app/ProfileLink.tsx)) est un petit
 composant réutilisé partout : un lien vers le profil intra
 (`profile.intra.42.fr/users/<login>`) ouvert dans un nouvel onglet.
 
+### 10. Langues
+
+Fichiers : [lib/i18n/](lib/i18n/), [app/LangPicker.tsx](app/LangPicker.tsx)
+
+- **Sept langues** : français, anglais, espagnol, portugais, allemand, italien,
+  turc. Un fichier par langue ; `fr.ts` sert de référence et TypeScript signale
+  tout texte manquant dans les autres.
+- **Choix** : la langue du navigateur, l'anglais si elle n'est pas traduite. Le
+  sélecteur de la barre du haut enregistre un autre choix dans le cookie `lang`.
+- **Dans le code** : `await getTexts()` côté serveur, `useTexts()` côté client.
+  Dates, nombres, mois et pays passent par `Intl`.
+- **Ajouter une langue** : copier `en.ts`, le traduire, l'ajouter à `TEXTS` dans
+  `lib/i18n/index.ts`.
+
 ---
 
 ## Description de chaque fichier
 
 ```
 app/
-  layout.tsx                       Layout racine (police Host Grotesk, <html lang="fr">, métadonnées)
+  layout.tsx                       Layout racine (police Host Grotesk, langue, métadonnées)
   icon.svg                         Icône du site (favicon SVG, source des deux suivantes)
   favicon.ico                      Favicon 16/32/48 px pour les navigateurs sans SVG
   apple-icon.png                   Icône 180 px pour l'écran d'accueil iOS
   globals.css                      Toute la feuille de style (vanilla CSS)
   page.tsx                         Landing page (hero, remontée, duel, stats)
   Topbar.tsx                       Barre du haut
+  LangProvider.tsx                 Langue de la page pour les composants client (useTexts)
+  LangPicker.tsx                   Sélecteur de langue (cookie lang)
+  Ordinal.tsx                      Un rang et sa marque (1er, 2nd, 3º, 4.)
   ThemeToggle.tsx                  Bascule clair/sombre (suit l'appareil, choix gardé en localStorage)
   ProfileLink.tsx                  Lien réutilisable vers le profil intra 42
 
@@ -293,6 +314,7 @@ app/
     RankingData.tsx                Fetch + rendu (cards + pagination)
     RankingSkeleton.tsx            Placeholder shimmer pendant le chargement
     Filters.tsx                    Titre-filtre (CampusPicker + selects)
+    Sentence.tsx                   Place les filtres dans la phrase du titre, selon la langue
     CampusPicker.tsx               Dropdown campus : recherche, clavier, groupé par pays
     MeDock.tsx                     Pastille flottante vers ta card
     GlobalRank.tsx                 Widget « rang mondial » exact dans la promo
@@ -315,7 +337,8 @@ lib/
   cursus-xp-disk-cache.ts          Cache disque de la table {projectId → XP} d'un cursus
   client-secrets.mjs               Secret de l'app 42, demandé à 42-secrets
   stats.ts                         Stats de fréquentation (membres uniques + actifs)
-  country-flags.ts                 Conversion nom de pays (API 42) → drapeau emoji
+  country-flags.ts                 Nom de pays (API 42) → drapeau emoji et nom dans la langue de la page
+  i18n/                            Textes par langue, choix de la langue (index.ts, server.ts)
 
 data/                              (git-ignoré) stats.json + cache XP par cursus
 docs/superpowers/                  Spec & plan d'implémentation du graphique de progression
@@ -489,4 +512,3 @@ Le client secret 42 expire chaque mois. En prod, c'est l'application
   classement le reflète au plus tard 5 min après.
 - Le dossier `data/` est git-ignoré : `stats.json` et le cache XP par cursus
   sont générés au runtime, jamais versionnés.
-```

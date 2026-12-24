@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { funnyAvatar } from "@/lib/funny-avatar";
 import { avatarUrl } from "@/lib/avatar-url";
+import { useTexts } from "../LangProvider";
 
 type Props = {
   src: string | null;
@@ -25,6 +26,7 @@ export default function ClickableAvatar({
   className = "avatar",
   zoom = true,
 }: Props) {
+  const t = useTexts();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -63,7 +65,7 @@ export default function ClickableAvatar({
       className={className}
       src={shown}
       alt={zoom ? alt : ""}
-      title={fallback?.title}
+      title={fallback ? t.avatars[fallback.kind] : undefined}
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
@@ -77,7 +79,7 @@ export default function ClickableAvatar({
         type="button"
         className="avatar-btn"
         onClick={() => setOpen(true)}
-        aria-label={`Voir la photo de ${login}`}
+        aria-label={t.photoOf(login)}
       >
         {image}
       </button>
@@ -96,7 +98,7 @@ export default function ClickableAvatar({
                 type="button"
                 className="modal-close"
                 onClick={() => setOpen(false)}
-                aria-label="Fermer"
+                aria-label={t.close}
               >
                 ×
               </button>
@@ -105,7 +107,7 @@ export default function ClickableAvatar({
                 <div className="modal-login">{login}</div>
                 {fullName && <div className="modal-fullname">{fullName}</div>}
                 {fallback && (
-                  <div className="modal-fullname">« {fallback.title} »</div>
+                  <div className="modal-fullname">{t.quoted(t.avatars[fallback.kind])}</div>
                 )}
               </div>
             </div>

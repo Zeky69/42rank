@@ -1,6 +1,11 @@
+"use client";
+
+import { useTexts } from "../LangProvider";
+
 export default function RankingSkeleton() {
+  const t = useTexts();
   return (
-    <ol className="cards" aria-busy="true" aria-label="Chargement du classement">
+    <ol className="cards" aria-busy="true" aria-label={t.ranking.loading}>
       {Array.from({ length: 15 }, (_, i) => (
         <li key={i} className={`card${i < 3 ? ` top top-${i + 1}` : ""}`}>
           <span className="card-rank">{i + 1}</span>

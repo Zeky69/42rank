@@ -10,6 +10,8 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import type { LevelPoint } from "@/lib/ft-api";
+import { percent } from "@/lib/i18n";
+import { useTexts } from "../../LangProvider";
 
 type Props = {
   myLogin: string;
@@ -21,15 +23,6 @@ type Props = {
 };
 
 type Progress = { done: number; total: number };
-
-function fmtDate(iso: string): string {
-  const d = new Date(iso);
-  const months = [
-    "jan","fév","mar","avr","mai","jun",
-    "jul","aoû","sep","oct","nov","déc",
-  ];
-  return `${months[d.getMonth()]} ${d.getFullYear()}`;
-}
 
 async function streamExperiences(
   userId: number,
@@ -97,6 +90,9 @@ export default function ProgressionChart({
   initialMyPoints,
   initialTheirPoints,
 }: Props) {
+  const t = useTexts();
+  const fmtDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(t.locale, { month: "short", year: "numeric" });
   const [myPoints, setMyPoints] = useState<LevelPoint[] | null>(initialMyPoints);
   const [theirPoints, setTheirPoints] = useState<LevelPoint[] | null>(initialTheirPoints);
   const [myProg, setMyProg] = useState<Progress>({ done: 0, total: 1 });
@@ -142,12 +138,12 @@ export default function ProgressionChart({
 
   const totalPages = myProg.total + theirProg.total;
   const donePages = myProg.done + theirProg.done;
-  const pct = totalPages > 0 ? Math.round((donePages / totalPages) * 100) : 0;
+  const loaded = totalPages > 0 ? donePages / totalPages : 0;
 
   if (error) {
     return (
       <section className="tile progression">
-        <p className="muted">Graphique indisponible : {error}</p>
+        <p className="muted">{t.chart.failed(error)}</p>
       </section>
     );
   }
@@ -155,12 +151,12 @@ export default function ProgressionChart({
   if (!myPoints || !theirPoints) {
     return (
       <section className="tile progression">
-        <h2>Vos deux parcours</h2>
+        <h2>{t.chart.title}</h2>
         <div className="chart-loading">
           <div className="chart-progress-bar">
-            <div className="chart-progress-fill" style={{ transform: `scaleX(${pct / 100})` }} />
+            <div className="chart-progress-fill" style={{ transform: `scaleX(${loaded})` }} />
           </div>
-          <p className="chart-progress-label">Chargement des parcours, {pct} %</p>
+          <p className="chart-progress-label">{t.chart.loading(percent(t, loaded))}</p>
         </div>
       </section>
     );
@@ -169,7 +165,7 @@ export default function ProgressionChart({
   if (myPoints.length === 0 && theirPoints.length === 0) {
     return (
       <section className="tile progression">
-        <p className="muted">Pas de données de progression disponibles.</p>
+        <p className="muted">{t.chart.empty}</p>
       </section>
     );
   }
@@ -178,7 +174,7 @@ export default function ProgressionChart({
 
   return (
     <section className="tile progression">
-      <h2>Vos deux parcours</h2>
+      <h2>{t.chart.title}</h2>
       <p className="progression-key">
         <span className="me">{myLogin}</span>
         <span className="them">{theirLogin}</span>

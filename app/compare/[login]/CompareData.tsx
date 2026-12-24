@@ -4,6 +4,8 @@ import { loadCursusXP, saveCursusXP } from "@/lib/cursus-xp-disk-cache";
 import ClickableAvatar from "../../ranking/ClickableAvatar";
 import ProfileLink from "../../ProfileLink";
 import { splitLevel } from "@/lib/level";
+import type { Dict } from "@/lib/i18n";
+import { getTexts } from "@/lib/i18n/server";
 
 type ProjectsUser = {
   id: number;
@@ -106,10 +108,6 @@ async function fetchProjectBaseXP(projectId: number, token: string): Promise<num
   }
 }
 
-function fmtXP(xp: number): string {
-  return xp.toLocaleString("fr-FR");
-}
-
 const MAX_MARK = 125;
 
 // Les deux notes d'un projet, face à face. undefined = projet pas rendu.
@@ -117,10 +115,12 @@ function Versus({
   mine,
   theirs,
   login,
+  t,
 }: {
   mine?: number | null;
   theirs?: number | null;
   login: string;
+  t: Dict;
 }) {
   const row = (side: "me" | "them", who: string, mark?: number | null) => (
     <div className={`vs-row ${side}${mark === undefined ? " none" : ""}`}>
@@ -133,13 +133,13 @@ function Versus({
         aria-hidden="true"
       />
       <span className="vs-mark">
-        {mark === undefined ? "pas rendu" : (mark ?? "–")}
+        {mark === undefined ? t.duel.notDone : (mark ?? "–")}
       </span>
     </div>
   );
   return (
     <div className="vs">
-      {row("me", "toi", mine)}
+      {row("me", t.you, mine)}
       {row("them", login, theirs)}
     </div>
   );
@@ -197,6 +197,7 @@ export default async function CompareData({
   cursusId,
   theirLogin,
 }: Props) {
+  const t = await getTexts();
   let error: string | null = null;
   let me: ApiUser | null = null;
   let them: ApiUser | null = null;
@@ -354,8 +355,8 @@ export default async function CompareData({
   if (error) {
     return (
       <div className="notice" role="alert">
-        <h2>Le duel n’a pas pu être chargé</h2>
-        <p>L’API 42 n’a pas répondu comme prévu. Recharge la page dans un instant.</p>
+        <h2>{t.duel.failed}</h2>
+        <p>{t.apiDown}</p>
         <pre>{error}</pre>
       </div>
     );
@@ -363,24 +364,22 @@ export default async function CompareData({
   if (!me || !them) {
     return (
       <div className="notice">
-        <h2>Ce profil est introuvable</h2>
+        <h2>{t.duel.notFound}</h2>
       </div>
     );
   }
 
   const scale = Math.max(myLevel, theirLevel, 1);
   const gap = Math.abs(levelDiff).toFixed(2);
-  const levels = Number(gap) >= 2 ? "niveaux" : "niveau";
   const tied = gap === "0.00";
 
   // Un carré par projet, du plus « toi » au plus « lui ».
-  const pl = (word: string, n: number) => (n > 1 ? `${word}s` : word);
   const board = [
-    { key: "only-me", label: `${pl("validé", onlyYou.length)} par toi seul`, names: onlyYou.map((p) => p.project.name) },
-    { key: "ahead-me", label: `${pl("mieux noté", youAhead.length)} chez toi`, names: youAhead.map((p) => p.name) },
-    { key: "even", label: "à égalité", names: even },
-    { key: "ahead-them", label: `${pl("mieux noté", toRetry.length)} chez ${them.login}`, names: toRetry.map((p) => p.name) },
-    { key: "only-them", label: `${pl("validé", toDo.length)} par ${them.login} seul`, names: toDo.map((p) => p.project.name) },
+    { key: "only-me", label: t.duel.onlyYou(onlyYou.length), names: onlyYou.map((p) => p.project.name) },
+    { key: "ahead-me", label: t.duel.betterYou(youAhead.length), names: youAhead.map((p) => p.name) },
+    { key: "even", label: t.duel.even, names: even },
+    { key: "ahead-them", label: t.duel.betterThem(toRetry.length, them.login), names: toRetry.map((p) => p.name) },
+    { key: "only-them", label: t.duel.onlyThem(toDo.length, them.login), names: toDo.map((p) => p.project.name) },
   ].filter((g) => g.names.length > 0);
   const myWins = onlyYou.length + youAhead.length;
   const theirWins = toDo.length + toRetry.length;
@@ -389,7 +388,7 @@ export default async function CompareData({
 
   return (
     <>
-      <section className="faces" aria-label="Niveaux comparés">
+      <section className="faces" aria-label={t.duel.levels}>
         <Portrait
           user={me}
           level={myLevel}
@@ -401,17 +400,17 @@ export default async function CompareData({
           <span className="big">{tied ? "=" : gap}</span>
           <span>
             {tied
-              ? `Toi et ${them.login}, au coude à coude`
+              ? t.duel.tied(them.login)
               : youAheadOnLevel
-                ? `${levels} d’avance sur ${them.login}`
-                : `${levels} de retard sur ${them.login}`}
+                ? t.duel.ahead(them.login, Number(gap))
+                : t.duel.behind(them.login, Number(gap))}
           </span>
         </h1>
         <div className="tile count">
-          <p>Projets validés</p>
+          <p>{t.duel.validated}</p>
           <div>
             <span className="big c-me">{myValidated.length}</span>
-            <span>toi</span>
+            <span>{t.you}</span>
             <span
               className="count-bar c-me"
               style={{ "--p": myValidated.length / maxValidated } as React.CSSProperties}
@@ -440,9 +439,9 @@ export default async function CompareData({
       {board.length > 0 && (
         <section className="tile board">
           <h2>
-            <span className="c-me">Tu mènes sur {myWins}</span>
+            <span className="c-me">{t.duel.youLead(myWins)}</span>
             <span className="c-them">
-              {them.login} sur {theirWins}
+              {t.duel.theyLead(them.login, theirWins)}
             </span>
           </h2>
           <div className="board-cells" aria-hidden="true">
@@ -464,13 +463,8 @@ export default async function CompareData({
 
       {prioritized.length > 0 ? (
         <section className="plan">
-          <h2>
-            {prioritized.length}{" "}
-            {prioritized.length > 1 ? "projets" : "projet"} à aller chercher
-          </h2>
-          <p className="muted">
-            Plus la card est colorée, plus le projet rapporte d’XP.
-          </p>
+          <h2>{t.duel.toGet(prioritized.length)}</h2>
+          <p className="muted">{t.duel.toGetHint}</p>
           <ol className="plan-list">
             {prioritized.map((item, i) => {
               const name = item.kind === "todo" ? item.project.project.name : item.project.name;
@@ -496,12 +490,12 @@ export default async function CompareData({
                   }
                 >
                   <span className="plan-how">
-                    {item.kind === "todo" ? "à rendre" : "à refaire"}
+                    {item.kind === "todo" ? t.duel.todo : t.duel.retry}
                   </span>
                   <span className="plan-name">{name}</span>
                   {xpGainVal != null && (
                     <span className="plan-xp">
-                      +{fmtXP(xpGainVal)} <small>XP</small>
+                      +{xpGainVal.toLocaleString(t.locale)} <small>XP</small>
                     </span>
                   )}
                   <Versus
@@ -514,6 +508,7 @@ export default async function CompareData({
                         : item.project.theirMark
                     }
                     login={them.login}
+                    t={t}
                   />
                 </li>
               );
@@ -522,32 +517,27 @@ export default async function CompareData({
         </section>
       ) : (
         <section className="plan">
-          <h2>Rien à rattraper</h2>
-          <p className="muted">
-            Tu as validé tous les projets de {them.login}, avec des notes au
-            moins aussi bonnes.
-          </p>
+          <h2>{t.duel.nothing}</h2>
+          <p className="muted">{t.duel.nothingHint(them.login)}</p>
         </section>
       )}
 
       {myWins > 0 && (
         <section className="plan lead">
-          <h2>
-            {myWins} {myWins > 1 ? "projets" : "projet"} où tu es devant
-          </h2>
+          <h2>{t.duel.lead(myWins)}</h2>
           <ul className="plan-list">
             {youAhead.map((p) => (
               <li key={p.projectId} className="tile">
-                <span className="plan-how">+{-p.diff} {pl("point", -p.diff)}</span>
+                <span className="plan-how">{t.duel.points(-p.diff)}</span>
                 <span className="plan-name">{p.name}</span>
-                <Versus mine={p.myMark} theirs={p.theirMark} login={them.login} />
+                <Versus mine={p.myMark} theirs={p.theirMark} login={them.login} t={t} />
               </li>
             ))}
             {onlyYou.map((p) => (
               <li key={p.id} className="tile">
-                <span className="plan-how">validé par toi seul</span>
+                <span className="plan-how">{t.duel.onlyYou(1)}</span>
                 <span className="plan-name">{p.project.name}</span>
-                <Versus mine={p.final_mark} login={them.login} />
+                <Versus mine={p.final_mark} login={them.login} t={t} />
               </li>
             ))}
           </ul>
