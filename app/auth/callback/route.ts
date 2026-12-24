@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { publicBaseUrl } from "@/lib/base-url";
 import { recordActivity } from "@/lib/stats";
-import { getClientSecrets, triggerSecretRotation } from "@/lib/secret-rotation.mjs";
+import { withClientSecret } from "@/lib/client-secrets.mjs";
 
 type TokenResponse = { access_token?: string; error?: string };
 type Cursus = { id: number; slug: string };
@@ -22,12 +22,9 @@ export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
   if (!code) return NextResponse.redirect(`${base}/`);
 
-  // SECRET puis SECRET_NEXT, relus depuis le .env : si la rotation vient
-  // d'avoir lieu, on n'attend pas un redemarrage pour utiliser le nouveau.
-  // Un invalid_client ne consomme pas le code OAuth, on peut donc reessayer.
-  const secrets = await getClientSecrets();
-  let token: TokenResponse = { error: "no_client_secret" };
-  for (const secret of secrets) {
+  // Le secret vient de 42-secrets. Un invalid_client ne consomme pas le code
+  // OAuth : si 42 refuse le secret, il est renouvele puis on reessaie.
+  const token: TokenResponse = await withClientSecret(async (secret) => {
     const tokenRes = await fetch("https://api.intra.42.fr/oauth/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -39,11 +36,8 @@ export async function GET(req: NextRequest) {
         redirect_uri: process.env.REDIRECT_URI as string,
       }),
     });
-    token = (await tokenRes.json()) as TokenResponse;
-    if (token.error !== "invalid_client") break;
-    // Ce secret est mort : on lance la rotation, meme si le suivant marche.
-    triggerSecretRotation();
-  }
+    return (await tokenRes.json()) as TokenResponse;
+  });
 
   if (!token.access_token) {
     return new NextResponse(

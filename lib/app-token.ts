@@ -1,4 +1,4 @@
-import { getClientSecrets, triggerSecretRotation } from "@/lib/secret-rotation.mjs";
+import { withClientSecret } from "@/lib/client-secrets.mjs";
 
 // Token "application" (grant client_credentials, scope public).
 //
@@ -10,17 +10,17 @@ import { getClientSecrets, triggerSecretRotation } from "@/lib/secret-rotation.m
 // savoir qui est connecte.
 //
 // Un seul token pour tout le serveur, renouvele 10 min avant son expiration.
-// Les secrets sont relus depuis le .env, donc la rotation auto est suivie.
+// Le secret est demande a 42-secrets, qui le renouvelle chaque mois.
 
 const REFRESH_MARGIN_MS = 10 * 60 * 1000;
+
+type TokenResponse = { access_token?: string; expires_in?: number; error?: string };
 
 let cached: { token: string; expires: number } | null = null;
 let inflight: Promise<string> | null = null;
 
 async function requestAppToken(): Promise<string> {
-  const secrets = await getClientSecrets();
-  let lastError = "no_client_secret";
-  for (const secret of secrets) {
+  const body: TokenResponse = await withClientSecret(async (secret) => {
     const res = await fetch("https://api.intra.42.fr/oauth/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -31,23 +31,15 @@ async function requestAppToken(): Promise<string> {
       }),
       cache: "no-store",
     });
-    const body = (await res.json().catch(() => ({}))) as {
-      access_token?: string;
-      expires_in?: number;
-      error?: string;
-    };
-    if (body.access_token) {
-      cached = {
-        token: body.access_token,
-        expires: Date.now() + (body.expires_in ?? 7200) * 1000,
-      };
-      return body.access_token;
-    }
-    lastError = body.error ?? `HTTP ${res.status}`;
-    if (body.error !== "invalid_client") break;
-    triggerSecretRotation();
-  }
-  throw new Error(`42 app token: ${lastError}`);
+    const answer = (await res.json().catch(() => ({}))) as TokenResponse;
+    return answer.access_token || answer.error ? answer : { error: `HTTP ${res.status}` };
+  });
+  if (!body.access_token) throw new Error(`42 app token: ${body.error}`);
+  cached = {
+    token: body.access_token,
+    expires: Date.now() + (body.expires_in ?? 7200) * 1000,
+  };
+  return body.access_token;
 }
 
 export async function getAppToken(): Promise<string> {

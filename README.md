@@ -1,3 +1,5 @@
+<img src="app/icon.svg" alt="Icône 42 Rank" width="96" height="96">
+
 # 42 Rank
 
 Site de classement entre étudiants 42, par campus et année de piscine, avec
@@ -272,6 +274,9 @@ composant réutilisé partout : un lien vers le profil intra
 ```
 app/
   layout.tsx                       Layout racine (police Host Grotesk, <html lang="fr">, métadonnées)
+  icon.svg                         Icône du site (favicon SVG, source des deux suivantes)
+  favicon.ico                      Favicon 16/32/48 px pour les navigateurs sans SVG
+  apple-icon.png                   Icône 180 px pour l'écran d'accueil iOS
   globals.css                      Toute la feuille de style (vanilla CSS)
   page.tsx                         Landing page (hero, remontée, duel, stats)
   Topbar.tsx                       Barre du haut
@@ -308,6 +313,7 @@ lib/
   base-url.ts                      Origin public dérivé de REDIRECT_URI
   ft-api.ts                        Client API 42 : fetch + cache mémoire + dedup + rate limit + TTLs + helpers XP
   cursus-xp-disk-cache.ts          Cache disque de la table {projectId → XP} d'un cursus
+  client-secrets.mjs               Secret de l'app 42, demandé à 42-secrets
   stats.ts                         Stats de fréquentation (membres uniques + actifs)
   country-flags.ts                 Conversion nom de pays (API 42) → drapeau emoji
 
@@ -421,63 +427,18 @@ dans l'application OAuth 42.
 > ⚠️ Le cache API est en mémoire : il est **perdu au redémarrage PM2**. Le cache
 > XP disque (`data/`) survit, lui, aux redéploiements.
 
-### Rotation automatique du `SECRET` 42
+### Secret 42
 
-Le client secret 42 expire environ tous les mois. L'API ne donne que sa date
-d'expiration (`secret_valid_until`), jamais sa valeur : le prochain secret
-n'est visible que sur `profile.intra.42.fr/oauth/applications/<id>`.
-[lib/secret-rotation.mjs](lib/secret-rotation.mjs) automatise la récupération :
+Le client secret 42 expire chaque mois. En prod, c'est l'application
+**42-secrets**, sur le même serveur, qui le renouvelle. 42rank le lui demande via
+[lib/client-secrets.mjs](lib/client-secrets.mjs), avec `SECRETS_42_URL` et
+`SECRETS_42_KEY` dans le `.env` (écrits par la commande `npm run add` de
+42-secrets).
 
-1. **Au démarrage**, puis **chaque jour à minuit** (heure locale du serveur), il
-   vérifie l'expiration du `SECRET` via `/oauth/token` (`client_credentials`).
-   En cas d'échec, il réessaie **toutes les heures** jusqu'à ce que ça passe.
-2. À **moins de 48 h** de l'expiration (ou si le `SECRET` est déjà refusé), il
-   ouvre la page de l'app sur l'intra en **réutilisant le cookie de session**
-   sauvegardé dans `data/42-intra-session.json`. Si le cookie ne marche plus,
-   il **se reconnecte** avec `FT_INTRA_LOGIN` / `FT_INTRA_PASSWORD` (nouvel
-   essai après 1, 5 et 15 min en cas d'erreur réseau).
-   Les 48 h font tomber la rotation à minuit **la veille** de l'expiration (42
-   fait expirer vers 9 h UTC) ; avec 24 h elle tomberait le jour même.
-3. Il lit le « Next secret » (et clique « Generate now » s'il n'existe pas
-   encore), le valide auprès de l'API, puis l'écrit dans le `.env` **et** dans
-   `process.env` : pas besoin de `pm2 restart`.
-4. Si le next secret n'est pas encore accepté par 42, il est rangé en
-   `SECRET_NEXT`. Le callback OAuth essaie `SECRET` puis `SECRET_NEXT`, et le
-   passage suivant le promeut en `SECRET`.
-5. Avant l'expiration, 42 accepte **les deux** secrets avec la même date
-   d'expiration. Si `SECRET` est déjà le « Next secret », il n'y touche plus
-   (sinon il reviendrait à l'ancien).
-6. Si 42 refuse un secret **pendant une requête** (connexion ou token de l'app),
-   la rotation part tout de suite, au plus une fois par heure.
-
-Ça ne tourne **qu'en production** (`next start`, via
-[instrumentation.ts](instrumentation.ts)), jamais en `next dev`.
-
-Enregistrer le login et le mot de passe intra dans le `.env` de prod (saisie
-masquée, `chmod 600`, puis test de connexion optionnel) :
-
-```bash
-npm run set-intra-credentials
-```
-
-Cela écrit `FT_INTRA_LOGIN` / `FT_INTRA_PASSWORD`. Variables optionnelles :
-
-```env
-FT_APP_ID=73780                  # id de l'app dans l'URL intra
-SECRET_ROTATION_LEAD_HOURS=48    # délai avant expiration pour lancer la rotation
-SECRET_ROTATION=off              # désactive la rotation automatique
-```
-
-Tester sur le serveur (connexion + lecture de la page, sans rien écrire) :
-
-```bash
-npm run rotate-secret -- --dry-run
-```
-
-Les logs sont préfixés `[secret-rotation]` dans `pm2 logs 42rank`. La 2FA
-n'est pas gérée : si elle est activée sur le compte, la connexion échouera.
-
-Tests de la rotation (API 42 et intra simulées) : `npm test`.
+- Si 42 refuse le secret, 42-secrets le renouvelle et la demande est réessayée.
+- Si 42-secrets ne répond pas, le dernier secret reçu
+  (`data/42-client-secrets.json`) est utilisé.
+- En local, sans ces deux variables, c'est `SECRET` qui sert.
 
 ---
 
