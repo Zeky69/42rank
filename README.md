@@ -30,6 +30,7 @@ anglais, espagnol, portugais, allemand, italien et turc.
   - [Photo en plein écran](#8-photo-en-plein-écran-clickableavatar)
   - [Statistiques de fréquentation](#9-statistiques-de-fréquentation)
   - [Langues](#10-langues)
+  - [Recherche d'un étudiant](#11-recherche-dun-étudiant-userlogin)
 - [Description de chaque fichier](#description-de-chaque-fichier)
 - [API 42 — fetch, cache & rate limit](#api-42--fetch-cache--rate-limit)
 - [Le calcul du niveau et des XP](#le-calcul-du-niveau-et-des-xp)
@@ -285,6 +286,22 @@ Fichiers : [lib/i18n/](lib/i18n/), [app/LangPicker.tsx](app/LangPicker.tsx)
 - **Ajouter une langue** : copier `en.ts`, le traduire, l'ajouter à `TEXTS` dans
   `lib/i18n/index.ts`.
 
+### 11. Recherche d'un étudiant (`/user/[login]`)
+
+Fichiers : [app/UserSearch.tsx](app/UserSearch.tsx),
+[lib/user-search.ts](lib/user-search.ts), [app/user/[login]/page.tsx](app/user/[login]/page.tsx)
+
+La barre du haut cherche un étudiant dès deux lettres. `/` y place le curseur,
+les flèches choisissent, Entrée ouvre, Échap ferme.
+
+- **Par login** : `GET /v2/users?range[login]=…`, tous campus. Une réponse
+  complète sert aussi aux lettres suivantes, sans nouvel appel.
+- **Par nom** : dans les classements que le serveur a déjà en cache. Pour
+  « prénom nom », le login habituel (initiale + nom) est aussi essayé dans l'API.
+- **Fiche** : photo, campus, piscine, poste, eval points, wallet, niveau par
+  cursus, place dans la promo du campus et dans le monde, lien vers le duel.
+- Les étudiants de `HIDDEN_LOGINS` n'apparaissent ni dans la liste ni en fiche.
+
 ---
 
 ## Description de chaque fichier
@@ -299,6 +316,7 @@ app/
   page.tsx                         Landing page (hero, remontée, duel, stats)
   Topbar.tsx                       Barre du haut
   LangProvider.tsx                 Langue de la page pour les composants client (useTexts)
+  UserSearch.tsx                   Recherche d'un étudiant (barre du haut, touche « / »)
   LangPicker.tsx                   Sélecteur de langue (cookie lang)
   Ordinal.tsx                      Un rang et sa marque (1er, 2nd, 3º, 4.)
   ThemeToggle.tsx                  Bascule clair/sombre (suit l'appareil, choix gardé en localStorage)
@@ -306,6 +324,7 @@ app/
 
   api/auth/login/route.ts          Redirection vers l'OAuth 42 (scope public)
   api/auth/logout/route.ts         Destruction de session
+  api/search/route.ts              Recherche en NDJSON : cache d'abord, API 42 ensuite
   api/experiences/[userId]/route.ts  Endpoint NDJSON streamant la progression de niveau
   auth/callback/route.ts           Callback OAuth : échange code → token, /v2/me, crée session
 
@@ -320,6 +339,10 @@ app/
     GlobalRank.tsx                 Widget « rang mondial » exact dans la promo
     ClickableAvatar.tsx            Avatar + lightbox photo (via createPortal)
 
+  user/[login]/
+    page.tsx                       Fiche d'un étudiant : infos, niveau, place dans sa promo
+    loading.tsx, UserSkeleton.tsx  Placeholder affiché dès le clic
+
   compare/[login]/
     page.tsx                       Shell : session, garde anti self-compare, Suspense
     CompareData.tsx                Fetch projets des 2 users + calcul des 4 buckets + plan d'action
@@ -331,6 +354,8 @@ app/
 lib/
   session.ts                       Wrapper iron-session (typage SessionData, options cookie)
   level.ts                         Découpe d'un niveau en entier + centièmes
+  user-search.ts                   Recherche par login (API 42) et par nom (classements en cache)
+  search-types.ts                  Types partagés entre la recherche et sa barre
   hidden-users.ts                  Étudiants masqués partout (liste dans HIDDEN_LOGINS)
   base-url.ts                      Origin public dérivé de REDIRECT_URI
   ft-api.ts                        Client API 42 : fetch + cache mémoire + dedup + rate limit + TTLs + helpers XP
@@ -468,8 +493,6 @@ Le client secret 42 expire chaque mois. En prod, c'est l'application
 ## Pistes d'évolution
 
 ### UX
-- **Recherche par login** : jumper sur une personne / lancer une compare sans la
-  chercher dans la liste.
 - **Bookmarks de rivaux** : épingler des logins, dashboard multi-rivaux.
 - **Compare multi** : toi vs 3-5 personnes côte à côte, pas seulement 1v1.
 - **Mode public** : `/ranking` accessible sans login via un app token partagé

@@ -57,6 +57,26 @@ const en: Dict = {
     periods: "Any month",
   },
 
+  search: {
+    label: "Search for a student",
+    placeholder: "Login or name",
+    short: "Type at least 2 letters",
+    none: "No student found",
+    noneHint: "Check the login. A name can only be found once its ranking has been opened.",
+    failed: "The search did not go through",
+    retry: "Try again",
+    loading: "Searching",
+  },
+
+  profile: {
+    pool: (when) => `Piscine ${when}`,
+    position: "Their position",
+    failed: "This profile could not be loaded",
+    noLevel: "No level yet",
+    notFoundHint: "Check the login in the search above.",
+    self: "That’s you",
+  },
+
   ranking: {
     incomplete: "Your 42 profile is incomplete",
     missing: (campus, year, cursus) =>

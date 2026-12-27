@@ -107,7 +107,7 @@ function fullName(cu: CursusUserRow) {
 }
 
 // Niveau atteint et avancée vers le suivant, comme la barre de l'intra 42.
-function LevelBar({ level, t }: { level: number; t: Dict }) {
+export function LevelBar({ level, t }: { level: number; t: Dict }) {
   const [int, pct] = splitLevel(level);
   return (
     <div className="xp">

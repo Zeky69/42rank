@@ -53,6 +53,26 @@ const tr: Dict = {
     periods: "Tüm aylar",
   },
 
+  search: {
+    label: "Öğrenci ara",
+    placeholder: "Login veya ad",
+    short: "En az 2 harf yaz",
+    none: "Öğrenci bulunamadı",
+    noneHint: "Login’i kontrol et. Bir ad, yalnızca sıralaması daha önce açıldıysa bulunur.",
+    failed: "Arama tamamlanamadı",
+    retry: "Tekrar dene",
+    loading: "Aranıyor",
+  },
+
+  profile: {
+    pool: (when) => `Piscine ${when}`,
+    position: "Sıradaki yeri",
+    failed: "Bu profil yüklenemedi",
+    noLevel: "Henüz seviye yok",
+    notFoundHint: "Yukarıdaki aramada login’i kontrol et.",
+    self: "Bu sensin",
+  },
+
   ranking: {
     incomplete: "42 profilin eksik",
     missing: (campus, year, cursus) =>

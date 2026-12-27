@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTexts } from "./LangProvider";
 import LangPicker from "./LangPicker";
 import ThemeToggle from "./ThemeToggle";
+import UserSearch from "./UserSearch";
 
 export default function Topbar({
   login,
@@ -22,6 +23,7 @@ export default function Topbar({
       ) : (
         <span className="wordmark">42 Rank</span>
       )}
+      <UserSearch />
       <span className="topbar-me">
         {login && (
           <>

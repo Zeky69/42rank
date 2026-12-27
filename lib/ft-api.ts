@@ -8,10 +8,18 @@ export class TokenExpiredError extends Error {
   }
 }
 
+export class FtApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "FtApiError";
+  }
+}
+
 type CacheEntry = { data: unknown; expires: number };
 
-const cache = new Map<string, CacheEntry>();
-const inflight = new Map<string, Promise<unknown>>();
 const RATE_LIMIT_MS = 550;
 
 // Per-token priority queue ensuring max ~1.8 req/s, safely under the 42 API
@@ -28,7 +36,18 @@ type TokenState = {
   pausedUntil: number;
   pauseTimer: ReturnType<typeof setTimeout> | null;
 };
-const tokenState = new Map<string, TokenState>();
+
+// Next charge ce module une fois pour les pages et une fois pour les routes
+// API. Rangé dans globalThis, l'état reste commun : un seul cache, et une seule
+// file pour respecter la limite de 42.
+type Shared = {
+  cache: Map<string, CacheEntry>;
+  inflight: Map<string, Promise<unknown>>;
+  tokenState: Map<string, TokenState>;
+};
+const { cache, inflight, tokenState }: Shared = ((
+  globalThis as typeof globalThis & { ftApi?: Shared }
+).ftApi ??= { cache: new Map(), inflight: new Map(), tokenState: new Map() });
 
 function processQueue(token: string): void {
   const state = tokenState.get(token);
@@ -166,7 +185,8 @@ export async function ftFetch<T = unknown>(
         if (stale) {
           return stale.data as T;
         }
-        throw new Error(
+        throw new FtApiError(
+          res.status,
           `42 API ${res.status} ${path} — ${body.slice(0, 200)}`,
         );
       }
@@ -182,6 +202,22 @@ export async function ftFetch<T = unknown>(
 
   inflight.set(key, promise);
   return promise as Promise<T>;
+}
+
+// Lit le cache sans jamais appeler l'API : la recherche s'en sert pour répondre
+// tout de suite avec ce que le serveur connaît déjà.
+export function peekCache<T>(path: string): T | null {
+  const hit = cache.get(path);
+  return hit && hit.expires > Date.now() ? (hit.data as T) : null;
+}
+
+// Même expirées, ces réponses restent utiles : un login et un nom ne changent pas.
+export function cachedResponses(prefix: string): unknown[] {
+  const found: unknown[] = [];
+  for (const [key, entry] of cache) {
+    if (key.startsWith(prefix)) found.push(entry.data);
+  }
+  return found;
 }
 
 export function cacheStats() {

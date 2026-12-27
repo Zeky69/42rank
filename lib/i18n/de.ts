@@ -51,6 +51,26 @@ const de: Dict = {
     periods: "Alle Monate",
   },
 
+  search: {
+    label: "Studierende suchen",
+    placeholder: "Login oder Name",
+    short: "Gib mindestens 2 Buchstaben ein",
+    none: "Niemand gefunden",
+    noneHint: "Prüfe den Login. Ein Name wird nur gefunden, wenn seine Rangliste schon geöffnet wurde.",
+    failed: "Die Suche hat nicht geklappt",
+    retry: "Erneut versuchen",
+    loading: "Suche läuft",
+  },
+
+  profile: {
+    pool: (when) => `Piscine ${when}`,
+    position: "Platzierung",
+    failed: "Dieses Profil konnte nicht geladen werden",
+    noLevel: "Noch kein Level",
+    notFoundHint: "Prüfe den Login in der Suche oben.",
+    self: "Das bist du",
+  },
+
   ranking: {
     incomplete: "Dein 42-Profil ist unvollständig",
     missing: (campus, year, cursus) =>

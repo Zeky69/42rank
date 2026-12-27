@@ -94,6 +94,29 @@ main.shell { padding-bottom: 120px; }
 .quiet { padding-block: 8px; color: var(--soft); font-weight: 450; transition: color 0.2s; }
 .quiet:hover { color: var(--ink); }
 
+/* Recherche d'un étudiant */
+.user-search { position: relative; z-index: 30; flex: 0 1 380px; align-self: center; min-width: 0; }
+.user-search-input { display: block; width: 100%; height: 44px; padding: 0 44px 0 18px; border: 0; border-radius: 16px; background: var(--card); outline: none; appearance: none; }
+.user-search-input::placeholder { color: var(--soft); opacity: 1; }
+.user-search-input::-webkit-search-cancel-button { appearance: none; }
+.user-search-input:focus { box-shadow: 0 0 0 2px var(--me-line); }
+.user-search-key { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--hole); color: var(--soft); font: inherit; font-size: 14px; pointer-events: none; }
+.user-search:focus-within .user-search-key { visibility: hidden; }
+.user-search-panel { position: absolute; top: calc(100% + 8px); left: 0; right: 0; max-height: min(560px, 70vh); max-height: min(560px, 70dvh); overflow-y: auto; overscroll-behavior: contain; padding: 8px; border-radius: 24px; background: var(--pop); box-shadow: 0 20px 60px rgb(21 23 28 / 0.2); }
+.found { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px 6px 8px; border-radius: 16px; }
+li.found { cursor: pointer; }
+.found.active { background: var(--hole); }
+.found-img { flex: none; width: 42px; height: 42px; border-radius: 13px; object-fit: cover; object-position: center 22%; }
+.found-who { flex: 1; min-width: 0; line-height: 1.25; }
+.found-who > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.found-who strong { font-weight: 600; letter-spacing: -0.02em; }
+.found-who span, .found-year { color: var(--soft); font-size: 14px; }
+.found-year { font-variant-numeric: tabular-nums; }
+.found-note { padding: 12px; color: var(--soft); font-size: 15px; }
+.found-note strong { display: block; color: var(--ink); font-weight: 600; }
+.found-retry { margin-top: 8px; padding: 8px 14px; border: 0; border-radius: 12px; background: var(--hole); font-weight: 600; cursor: pointer; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 .lang-picker { cursor: pointer; border-radius: 8px; }
 .lang-picker:hover { color: var(--ink); }
 .theme-toggle { display: grid; place-items: center; align-self: center; width: 40px; height: 40px; margin: -10px -10px -10px -8px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--soft); cursor: pointer; transition: color 0.2s, transform 0.6s var(--spring); }
@@ -364,6 +387,25 @@ button.word { cursor: pointer; }
 .chart-progress-fill { height: 100%; background: var(--me); transform-origin: left; transition: transform 0.4s var(--ease); }
 .chart-progress-label { margin-top: 12px; color: var(--soft); }
 
+/* ── Un étudiant : corail comme un rival, bleu si c'est toi ────────────── */
+.who { display: grid; grid-template-columns: clamp(200px, 24vw, 320px) minmax(0, 1fr); gap: clamp(18px, 2.4vw, 34px); margin-bottom: var(--gap); padding: 20px; background: var(--peach); }
+.who.is-me { background: var(--sky); }
+.who-photo { position: relative; min-height: clamp(200px, 24vw, 320px); overflow: hidden; border-radius: 20px; }
+.who-photo .avatar-btn { position: absolute; inset: 0; height: 100%; }
+.who-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
+.who-info { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding-block: 6px; }
+.who-name { font-size: clamp(30px, 4.4vw, 60px); font-weight: 600; line-height: 1; letter-spacing: -0.05em; overflow-wrap: anywhere; text-wrap: balance; }
+.who-facts { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--on-tint); font-variant-numeric: tabular-nums; }
+.who-facts .profile-link { color: var(--ink); font-weight: 600; }
+.who .online { color: var(--on-tint); }
+.who-level { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: auto; padding-top: 12px; font-weight: 600; }
+.who-level .who-facts { font-size: 15px; font-weight: 450; }
+.who .xp-bar { height: 12px; background: var(--glass); }
+.who .xp-bar::before { background: var(--them); }
+.who.is-me .xp-bar::before { background: var(--me-line); }
+.standing.them .fig-place { background: var(--solid); }
+.standing.them .profile-bars .is-me { background: var(--them); }
+
 /* ── Messages et attente ───────────────────────────────────────────────── */
 .notice { max-width: 60ch; margin-top: var(--gap); padding: 28px; border-radius: var(--r); background: var(--card); }
 .notice p { margin-top: 10px; color: var(--soft); }
@@ -466,8 +508,16 @@ main.landing {
   .lp-main, .lp-plan, .lp-climb { grid-column: 1 / -1; }
   .lp-plan { order: 1; }
 }
+@media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; row-gap: 12px; }
+  .user-search { order: 1; flex: 1 0 100%; }
+  .user-search-key { display: none; }
+}
 @media (max-width: 640px) {
   :root { --r: 24px; --gap: 10px; }
+  .who { grid-template-columns: 1fr; padding: 14px; }
+  .who-photo { min-height: 62vw; }
+  .who .cta { margin-top: 6px; }
   .card { grid-column: 1 / -1; }
   .top { grid-template-columns: 96px minmax(0, 1fr) auto; gap: 4px 14px; min-height: 140px; }
   .top .card-rank { font-size: 36px; }

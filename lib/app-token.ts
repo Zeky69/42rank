@@ -16,8 +16,16 @@ const REFRESH_MARGIN_MS = 10 * 60 * 1000;
 
 type TokenResponse = { access_token?: string; expires_in?: number; error?: string };
 
-let cached: { token: string; expires: number } | null = null;
-let inflight: Promise<string> | null = null;
+// Dans globalThis, comme le cache de lib/ft-api.ts : pages et routes API
+// partagent le même token, donc la même file de requêtes.
+type Shared = {
+  cached: { token: string; expires: number } | null;
+  inflight: Promise<string> | null;
+};
+const state: Shared = ((globalThis as typeof globalThis & { ftAppToken?: Shared }).ftAppToken ??= {
+  cached: null,
+  inflight: null,
+});
 
 async function requestAppToken(): Promise<string> {
   const body: TokenResponse = await withClientSecret(async (secret) => {
@@ -35,7 +43,7 @@ async function requestAppToken(): Promise<string> {
     return answer.access_token || answer.error ? answer : { error: `HTTP ${res.status}` };
   });
   if (!body.access_token) throw new Error(`42 app token: ${body.error}`);
-  cached = {
+  state.cached = {
     token: body.access_token,
     expires: Date.now() + (body.expires_in ?? 7200) * 1000,
   };
@@ -43,13 +51,12 @@ async function requestAppToken(): Promise<string> {
 }
 
 export async function getAppToken(): Promise<string> {
+  const { cached } = state;
   if (cached && cached.expires - Date.now() > REFRESH_MARGIN_MS) return cached.token;
-  if (!inflight) {
-    inflight = requestAppToken().finally(() => {
-      inflight = null;
-    });
-  }
-  return inflight;
+  state.inflight ??= requestAppToken().finally(() => {
+    state.inflight = null;
+  });
+  return state.inflight;
 }
 
 // Token a utiliser pour lire les donnees publiques : celui de l'app, ou en
@@ -66,5 +73,5 @@ export async function getDataToken(userToken: string): Promise<string> {
 // Appele quand l'API repond 401 : si c'etait le token de l'app, on l'oublie
 // pour en redemander un au prochain appel.
 export function invalidateAppToken(token: string): void {
-  if (cached?.token === token) cached = null;
+  if (state.cached?.token === token) state.cached = null;
 }

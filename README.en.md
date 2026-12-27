@@ -30,6 +30,7 @@ Portuguese, German, Italian and Turkish.
   - [Full-screen photo](#8-full-screen-photo-clickableavatar)
   - [Usage statistics](#9-usage-statistics)
   - [Languages](#10-languages)
+  - [Student search](#11-student-search-userlogin)
 - [What each file does](#what-each-file-does)
 - [42 API: fetching, cache and rate limit](#42-api-fetching-cache-and-rate-limit)
 - [How level and XP are computed](#how-level-and-xp-are-computed)
@@ -280,6 +281,22 @@ Files: [lib/i18n/](lib/i18n/), [app/LangPicker.tsx](app/LangPicker.tsx)
 - **Adding a language**: copy `en.ts`, translate it, add it to `TEXTS` in
   `lib/i18n/index.ts`.
 
+### 11. Student search (`/user/[login]`)
+
+Files: [app/UserSearch.tsx](app/UserSearch.tsx),
+[lib/user-search.ts](lib/user-search.ts), [app/user/[login]/page.tsx](app/user/[login]/page.tsx)
+
+The top bar searches for a student from two letters on. `/` focuses it, the
+arrows select, Enter opens, Escape closes.
+
+- **By login**: `GET /v2/users?range[login]=…`, all campuses. A complete answer
+  also covers the next letters, with no new call.
+- **By name**: in the rankings the server already has in cache. For “first last”,
+  the usual login (initial + last name) is also tried in the API.
+- **Student page**: photo, campus, piscine, seat, eval points, wallet, level per
+  cursus, place in their campus year and worldwide, link to the duel.
+- Students in `HIDDEN_LOGINS` appear neither in the list nor on a page.
+
 ---
 
 ## What each file does
@@ -294,6 +311,7 @@ app/
   page.tsx                         Landing page (hero, climb, duel, stats)
   Topbar.tsx                       Top bar
   LangProvider.tsx                 Page language for client components (useTexts)
+  UserSearch.tsx                   Student search (top bar, “/” key)
   LangPicker.tsx                   Language picker (lang cookie)
   Ordinal.tsx                      A rank and its mark (1er, 2nd, 3º, 4.)
   ThemeToggle.tsx                  Light/dark switch (follows the device, choice kept in localStorage)
@@ -301,6 +319,7 @@ app/
 
   api/auth/login/route.ts          Redirect to 42 OAuth (public scope)
   api/auth/logout/route.ts         Session removal
+  api/search/route.ts              NDJSON search: cache first, then the 42 API
   api/experiences/[userId]/route.ts  NDJSON endpoint streaming the level progress
   auth/callback/route.ts           OAuth callback: code → token exchange, /v2/me, creates the session
 
@@ -315,6 +334,10 @@ app/
     GlobalRank.tsx                 Exact “world rank” widget within the year
     ClickableAvatar.tsx            Avatar + photo lightbox (through createPortal)
 
+  user/[login]/
+    page.tsx                       Student page: details, level, place in their year
+    loading.tsx, UserSkeleton.tsx  Placeholder shown on click
+
   compare/[login]/
     page.tsx                       Shell: session, self-compare guard, Suspense
     CompareData.tsx                Fetches both users' projects + the 4 groups + action plan
@@ -326,6 +349,8 @@ app/
 lib/
   session.ts                       iron-session wrapper (SessionData types, cookie options)
   level.ts                         Splits a level into integer + hundredths
+  user-search.ts                   Search by login (42 API) and by name (cached rankings)
+  search-types.ts                  Types shared by the search and its bar
   hidden-users.ts                  Students hidden everywhere (list in HIDDEN_LOGINS)
   base-url.ts                      Public origin derived from REDIRECT_URI
   ft-api.ts                        42 API client: fetch + memory cache + dedup + rate limit + TTLs + XP helpers
@@ -460,8 +485,6 @@ application, on the same server, renews it. 42rank requests it through
 ## Ideas for later
 
 ### UX
-- **Search by login**: jump to a person or start a comparison without looking for
-  them in the list.
 - **Rival bookmarks**: pin logins, multi-rival dashboard.
 - **Multi compare**: you vs 3-5 people side by side, not just 1v1.
 - **Public mode**: `/ranking` available without signing in, through a shared app

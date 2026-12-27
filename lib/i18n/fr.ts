@@ -54,6 +54,26 @@ const fr = {
     periods: "Toutes les périodes",
   },
 
+  search: {
+    label: "Rechercher un étudiant",
+    placeholder: "Login ou nom",
+    short: "Tape au moins 2 lettres",
+    none: "Aucun étudiant trouvé",
+    noneHint: "Vérifie le login. Un nom ne se trouve que si son classement a déjà été ouvert.",
+    failed: "La recherche n’a pas abouti",
+    retry: "Réessayer",
+    loading: "Recherche en cours",
+  },
+
+  profile: {
+    pool: (when: string) => `Piscine ${when}`,
+    position: "Sa position",
+    failed: "Ce profil n’a pas pu être chargé",
+    noLevel: "Pas encore de niveau",
+    notFoundHint: "Vérifie le login dans la recherche ci-dessus.",
+    self: "C’est toi",
+  },
+
   ranking: {
     incomplete: "Ton profil 42 est incomplet",
     missing: (campus: string, year: string, cursus: string) =>
