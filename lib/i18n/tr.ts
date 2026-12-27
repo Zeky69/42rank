@@ -71,6 +71,14 @@ const tr: Dict = {
     noLevel: "Henüz seviye yok",
     notFoundHint: "Yukarıdaki aramada login’i kontrol et.",
     self: "Bu sensin",
+    projects: (n: number) => `${n} proje tamamlandı`,
+    moreProjects: (n: number) => `${n} tane daha göster`,
+    inProgress: "devam ediyor",
+    inReview: "değerlendirmede",
+    skills: "Beceriler",
+    achievements: (n: number) => `${n} başarı`,
+    since: (when: string) => `başlangıç: ${when}`,
+    coalition: (name: string, points: string) => `${name}, ${points} pts`,
   },
 
   ranking: {

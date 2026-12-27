@@ -300,6 +300,9 @@ les flèches choisissent, Entrée ouvre, Échap ferme.
   « prénom nom », le login habituel (initiale + nom) est aussi essayé dans l'API.
 - **Fiche** : photo, campus, piscine, poste, eval points, wallet, niveau par
   cursus, place dans la promo du campus et dans le monde, lien vers le duel.
+- **Détails** : grade, titre, succès, projets validés avec leur note, projets en
+  cours et compétences, tirés de la même réponse `GET /v2/users/:login`. La
+  coalition demande deux appels de plus (`/coalitions` et `/coalitions_users`).
 - Les étudiants de `HIDDEN_LOGINS` n'apparaissent ni dans la liste ni en fiche.
 
 ---

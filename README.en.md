@@ -295,6 +295,9 @@ arrows select, Enter opens, Escape closes.
   the usual login (initial + last name) is also tried in the API.
 - **Student page**: photo, campus, piscine, seat, eval points, wallet, level per
   cursus, place in their campus year and worldwide, link to the duel.
+- **Details**: grade, title, achievements, completed projects with their mark,
+  current projects and skills, all from the same `GET /v2/users/:login` answer.
+  The coalition takes two more calls (`/coalitions` and `/coalitions_users`).
 - Students in `HIDDEN_LOGINS` appear neither in the list nor on a page.
 
 ---

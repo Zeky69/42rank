@@ -15,6 +15,8 @@ import GlobalRank from "../../ranking/GlobalRank";
 import PromoStats from "../../ranking/PromoStats";
 import { LevelBar } from "../../ranking/RankingData";
 import StandingSkeleton from "../../ranking/StandingSkeleton";
+import Coalition from "./Coalition";
+import UserDetails, { type Skill, type UserProject } from "./UserDetails";
 
 export const dynamic = "force-dynamic";
 
@@ -34,8 +36,15 @@ type ApiUser = {
   cursus_users?: {
     cursus_id: number;
     level: number;
-    cursus: { name: string; slug: string };
+    grade?: string | null;
+    begin_at?: string | null;
+    skills?: Skill[];
+    cursus: { name: string; slug: string; kind?: string };
   }[];
+  projects_users?: UserProject[];
+  achievements?: { id: number }[];
+  titles?: { id: number; name: string }[];
+  titles_users?: { title_id: number; selected: boolean }[];
 };
 
 // Même règle qu'à la connexion : 42cursus, sinon le premier cursus.
@@ -43,6 +52,12 @@ function mainCursus(user: ApiUser) {
   return (
     user.cursus_users?.find((c) => c.cursus.slug === "42cursus") ?? user.cursus_users?.[0]
   );
+}
+
+// Les étudiants d'avant 2019 ont leurs projets dans l'ancien cursus « 42 ».
+function projectCursusIds(user: ApiUser, mainId: number): number[] {
+  const former = (user.cursus_users ?? []).filter((c) => c.cursus.kind === "main_deprecated");
+  return [mainId, ...former.map((c) => c.cursus_id)];
 }
 
 function mainCampus(user: ApiUser) {
@@ -54,6 +69,24 @@ function poolLabel(user: ApiUser, t: Dict): string | null {
   if (!user.pool_year) return null;
   const month = poolMonths(t.locale).find((m) => m.value === user.pool_month)?.inline;
   return t.profile.pool(month ? `${month} ${user.pool_year}` : user.pool_year);
+}
+
+// Titre choisi sur l'intra, par exemple « Mastermind %login ».
+function titleOf(user: ApiUser): string | null {
+  const chosen = user.titles_users?.find((title) => title.selected)?.title_id;
+  const name = user.titles?.find((title) => title.id === chosen)?.name;
+  return name?.replace("%login", user.login) ?? null;
+}
+
+function startLabel(beginAt: string | null | undefined, t: Dict): string | null {
+  if (!beginAt || new Date(beginAt).getTime() > Date.now()) return null;
+  return t.profile.since(
+    new Intl.DateTimeFormat(t.locale, {
+      month: "long",
+      year: "numeric",
+      timeZone: "Europe/Paris",
+    }).format(new Date(beginAt)),
+  );
 }
 
 export default async function UserPage({
@@ -110,6 +143,9 @@ export default async function UserPage({
   const cursus = mainCursus(user);
   const campus = mainCampus(user);
   const pool = poolLabel(user, t);
+  const title = titleOf(user);
+  const start = startLabel(cursus?.begin_at, t);
+  const achievements = user.achievements?.length ?? 0;
   const others = (user.cursus_users ?? []).filter((c) => c !== cursus);
 
   return (
@@ -131,6 +167,7 @@ export default async function UserPage({
           <h1 className="who-name">{name}</h1>
           <p className="who-facts">
             <ProfileLink login={user.login} />
+            {title && <span>{title}</span>}
             {campus && <span>{campus.name}</span>}
             {pool && <span>{pool}</span>}
           </p>
@@ -145,11 +182,19 @@ export default async function UserPage({
             )}
             <span>{t.ranking.points(user.correction_point)}</span>
             <span>{user.wallet} ₳</span>
+            {achievements > 0 && <span>{t.profile.achievements(achievements)}</span>}
+            <Suspense fallback={null}>
+              <Coalition userId={user.id} accessToken={accessToken} />
+            </Suspense>
           </p>
           <div className="who-level">
             {cursus ? (
               <>
-                <p>{cursus.cursus.name}</p>
+                <p className="who-cursus">
+                  {cursus.cursus.name}
+                  {cursus.grade && <span>{cursus.grade}</span>}
+                  {start && <span>{start}</span>}
+                </p>
                 <LevelBar level={cursus.level} t={t} />
               </>
             ) : (
@@ -211,6 +256,15 @@ export default async function UserPage({
             />
           </Suspense>
         </section>
+      )}
+
+      {cursus && (
+        <UserDetails
+          projects={user.projects_users ?? []}
+          skills={cursus.skills ?? []}
+          cursusIds={projectCursusIds(user, cursus.cursus_id)}
+          t={t}
+        />
       )}
     </main>
   );

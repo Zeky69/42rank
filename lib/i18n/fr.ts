@@ -72,6 +72,14 @@ const fr = {
     noLevel: "Pas encore de niveau",
     notFoundHint: "Vérifie le login dans la recherche ci-dessus.",
     self: "C’est toi",
+    projects: (n: number) => `${n} projet${n > 1 ? "s" : ""} validé${n > 1 ? "s" : ""}`,
+    moreProjects: (n: number) => `Voir ${n > 1 ? `les ${n} autres` : "le dernier"}`,
+    inProgress: "en cours",
+    inReview: "en correction",
+    skills: "Compétences",
+    achievements: (n: number) => `${n} succès`,
+    since: (when: string) => `depuis ${when}`,
+    coalition: (name: string, points: string) => `${name}, ${points} pts`,
   },
 
   ranking: {

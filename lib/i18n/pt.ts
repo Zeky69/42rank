@@ -71,6 +71,14 @@ const pt: Dict = {
     noLevel: "Ainda sem nível",
     notFoundHint: "Confira o login na busca acima.",
     self: "É você",
+    projects: (n: number) => `${n} projeto${n === 1 ? "" : "s"} validado${n === 1 ? "" : "s"}`,
+    moreProjects: (n: number) => `Ver mais ${n}`,
+    inProgress: "em curso",
+    inReview: "em correção",
+    skills: "Competências",
+    achievements: (n: number) => `${n} conquista${n === 1 ? "" : "s"}`,
+    since: (when: string) => `desde ${when}`,
+    coalition: (name: string, points: string) => `${name}, ${points} pts`,
   },
 
   ranking: {

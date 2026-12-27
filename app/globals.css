@@ -403,6 +403,22 @@ button.word { cursor: pointer; }
 .who .xp-bar { height: 12px; background: var(--glass); }
 .who .xp-bar::before { background: var(--them); }
 .who.is-me .xp-bar::before { background: var(--me-line); }
+.who-cursus { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.who-cursus span { color: var(--on-tint); font-weight: 450; }
+.who-coalition i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--on-tint); }
+.who-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; gap: var(--gap); margin-top: var(--gap); }
+.who-more h2 { margin-bottom: 14px; font-size: 22px; }
+.rows li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid var(--track); overflow-wrap: anywhere; }
+.rows b, .skills b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rows em { flex: none; color: var(--them); font-style: normal; font-weight: 600; }
+.who.is-me ~ .who-more .rows em { color: var(--me-line); }
+.who-more summary { width: fit-content; margin-top: 8px; padding: 8px 0; color: var(--soft); font-weight: 600; cursor: pointer; }
+.who-more summary:hover { color: var(--ink); }
+.skills { display: grid; gap: 14px; }
+.skills li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 16px; }
+.skills .xp-bar { grid-column: 1 / -1; height: 8px; }
+.skills .xp-bar::before { background: var(--them); }
+.who.is-me ~ .who-more .skills .xp-bar::before { background: var(--me-line); }
 .standing.them .fig-place { background: var(--solid); }
 .standing.them .profile-bars .is-me { background: var(--them); }
 
